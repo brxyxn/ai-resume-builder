@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edition — Independent publishing</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+<a class="logo" href="#"><svg width="34" height="34" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M0 9 21 1 34 7 13 15ZM0 18l6-2.5 7 3L28 13l6 3-21 8ZM0 27l6-2.5 7 3L28 22l6 3-21 8Z"/></svg>Edition</a>
+<nav><a href="#demo">Dashboard</a><a href="#explore">Explore</a><a href="#faq">FAQ</a></nav>
+<button class="primary write">Start writing <svg aria-hidden="true" class="icon"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</button>
+</header>
+<main>
+<section class="hero">
+<a class="pill" href="#demo">Introducing Edition 1.0 <svg aria-hidden="true" class="icon"
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</a>
+<h1>Your words.<br>Your own platform.</h1>
+<p>Write stories, grow your audience, and track your publication’s progress in one place.</p>
+</section>
+<section class="band">
+<div id="demo">
+<aside>
+<strong><img src="assets/1464822759023-fed622ff2c3b.jpg" alt="">Fieldwork</strong>
+<button data-view="Dashboard" class="selected"><svg aria-hidden="true" class="icon"
+  class="lucide lucide-layout-dashboard"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="7" height="9" x="3" y="3" rx="1" />
+  <rect width="7" height="5" x="14" y="3" rx="1" />
+  <rect width="7" height="9" x="14" y="12" rx="1" />
+  <rect width="7" height="5" x="3" y="16" rx="1" />
+</svg>
+Dashboard</button>
+<button data-view="Posts"><svg aria-hidden="true" class="icon"
+  class="lucide lucide-files"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 7h-3a2 2 0 0 1-2-2V2" />
+  <path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z" />
+  <path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8" />
+</svg>
+Posts</button>
+<button data-view="Drafts"><svg aria-hidden="true" class="icon"
+  class="lucide lucide-file-pen-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m18 5-2.414-2.414A2 2 0 0 0 14.172 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2" />
+  <path d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+  <path d="M8 18h1" />
+</svg>
+Drafts</button>
+<button class="write"><svg aria-hidden="true" class="icon"
+  class="lucide lucide-square-pen"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+  <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+</svg>
+New post</button>
+</aside>
+<div class="workspace">
+<div class="row"><h2 id="title">Dashboard</h2>
+<select aria-label="Reporting period"><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option></select></div>
+<div id="overview">
+<div id="analytics"><div id="metrics"></div>
+<svg id="plot" viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="Sample growth chart">
+<defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+<path stroke="#31373c" stroke-dasharray="4 4" d="M0 20H600M0 70H600M0 120H600M0 170H600"/>
+<path id="area" fill="url(#shade)"/><path id="line" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>
+<div class="row dates"></div></div>
+<div class="latest"><h3>Latest posts</h3><div id="recent"></div></div>
+</div>
+<div id="list" hidden></div>
+</div></div>
+</section>
+<section id="explore">
+<small>FIELDWORK MAGAZINE</small><h2>From the publication</h2>
+<div id="stories"></div>
+</section>
+<section id="faq"><div><h2>Questions</h2>
+<details><summary>Can I try the editor?</summary>Choose Start writing to create a draft. You can reopen saved drafts from the dashboard on this device.</details>
+<details><summary>Where is my writing stored?</summary>Edition is a demo. Drafts stay in this browser’s local storage. Clearing site data removes them. Nothing is published or sent to a server.</details>
+<details><summary>What do the numbers show?</summary>The dashboard uses sample data for Fieldwork. Select a metric or a different date range to explore the chart.</details>
+</div></section>
+</main>
+<footer><h2>Start your first story.</h2><button class="write">Open editor <svg aria-hidden="true" class="icon"
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</button></footer>
+<dialog><div class="row"><strong id="dialog-title">Fieldwork</strong><button aria-label="Close" id="close"><svg aria-hidden="true" class="icon"
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</button></div>
+<form><input aria-label="Title" placeholder="Post title" required maxlength="100"><textarea aria-label="Story" placeholder="Begin writing…"></textarea><div class="row"><span id="status">Saved on this device only</span><button class="primary">Save draft</button></div></form>
+<article hidden><img alt=""><h2></h2><p></p></article></dialog>
+</body></html>
