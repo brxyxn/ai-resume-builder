@@ -32,3 +32,31 @@ as bare hostnames if the feed and its articles use different domains.
 The Lambda entry point is `news.fetcher.handler.handler`. It expects TABLE_NAME
 and optionally SENTRY_DSN. Configure DynamoDB TTL on `ttl`. The intended schedule
 is every 30 minutes. Deployment and scheduling are separate work.
+
+## Daily editor
+
+The planned schedule is 06:00 America/Guatemala. The entry point
+`news.editor.handler.handler` reads TABLE_NAME and optional SENTRY_DSN.
+It retrieves the OpenAI key from the SSM SecureString
+`/simplifaid/openai_api_key` only when there are pending articles.
+The editor requests structured output from `gpt-6-luna`. Confirm model
+access in the deployment account before scheduling it.
+
+The editor sends up to 250 newest articles, retries once on request or
+validation failure and keeps the pending queue intact if both attempts fail.
+After success it removes the original snapshot, including skipped articles
+and overflow. New arrivals wait for the next run. Stories retain their source
+details after the article TTL expires. Each publication updates the story,
+pointer and day count together. The full run spans multiple writes, so check
+for partial publications before replaying a failed database write.
+
+With DynamoDB Local running and DYNAMODB_ENDPOINT set as above:
+
+```sh
+uv run --all-extras pytest tests/editor
+sh scripts/build-lambdas.sh editor
+```
+
+Tests simulate the model and require no API key. The build produces
+`dist/editor.zip` for Python 3.13 on Linux ARM64. Use the same script
+with `fetcher` to package the collector.
