@@ -23,7 +23,9 @@ The confirmed fields become a local baseline alongside the editable copy. Both v
 
 ## Optional AI
 
-Choose AI settings and enter a model ID and your own OpenAI or Anthropic API key. For an OpenAI-compatible server on this device, choose Local and specify a base URL or full chat completions URL, such as http://127.0.0.1:11434 for Ollama. Enter the exact installed model name. Allow the app origin in the model server's CORS configuration. Browser local network permissions may be required.
+In **AI settings**, select OpenAI or Claude and enter your own API key with permission to list models. For an OpenAI-compatible server on this device, choose Local and specify a base URL or full chat completions URL, such as http://127.0.0.1:11434 for Ollama. The local API key is optional. The server must support listing models at the corresponding /models endpoint. Allow the app origin in the model server's CORS configuration. Browser local network permissions may be required.
+
+Choose **Load models**. Type to filter by model ID, then press Enter to select the first match or use the arrow keys to highlight another result. You can also tap a result. Choose **Use provider** to confirm. Editing the key, endpoint or provider clears the list. A listed model may still lack chat support or generation access. If generation fails, try another listed chat model.
 
 A provider is selected for the current tab only. Keys are held in memory, not intentionally persisted by the app. Browser extensions, scripts and developer tools may access them. Use a trusted device, limited keys and HTTPS or localhost. Do not embed shared keys. Direct browser calls require provider CORS support. Usage may cost money.
 
@@ -38,7 +40,7 @@ Run Ollama on the computer where you open Folio. Check that [the model list](htt
 The browser also needs permission for the Folio site to access Ollama. Allow local network access for that site when prompted. Set `OLLAMA_ORIGINS` to the exact trusted site origin, including the scheme and any non-default port. For production use `https://resume-builder.xyx.dev`. Avoid wildcards and keep Ollama on loopback. If other origins are already configured, keep them in a comma-separated list.
 
 1. Open **AI settings → Local → Set up Ollama**. Follow the instructions for your installation and fully restart Ollama. See [Ollama’s configuration guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
-2. Choose **Test connection**. This checks the server’s model list without sending résumé content. A successful list request does not verify that a model can generate text.
+2. Choose **Load models**. This checks the server’s model list without sending résumé content. A successful list request does not verify that a model can generate text.
 3. Select an installed chat model and choose **Use provider**. Test a short rewrite. Review the outgoing text before sending it.
 
 Local refers to the server endpoint. Choose an on-device model in Ollama if you need offline inference. Third-party servers and cloud-backed models may forward requests.

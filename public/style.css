@@ -947,3 +947,36 @@ dialog:has(#draft) {
     padding: 16px;
   }
 }
+#available {
+  margin: 16px 0;
+}
+#available label {
+  display: block;
+  margin-bottom: 6px;
+}
+#modelStatus {
+  overflow-wrap: anywhere;
+}
+#modelList:not(:empty) {
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-height: min(200px, 28vh);
+  overflow-y: auto;
+  padding: 4px;
+}
+#modelList [role="option"] {
+  padding: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+}
+#modelList [role="option"]:hover {
+  background: var(--soft);
+}
+#modelList [aria-selected="true"],
+#modelList [aria-selected="true"]:hover {
+  background: var(--ink);
+  color: white;
+}

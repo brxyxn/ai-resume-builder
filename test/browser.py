@@ -48,6 +48,13 @@ with sync_playwright() as p:
 
     def mock(route):
         req = route.request
+        if req.method == "GET":
+            assert req.url.endswith("/v1/models") and req.post_data is None
+            if req.headers.get("authorization") == "Bearer invalid":
+                return route.fulfill(status=401, json={})
+            return route.fulfill(json={"data": [{"id": model} for model in [
+                "chat-mini", "chat-mini-plus", "text-embedding-3-small", "other"
+            ]]})
         requests.append((req.url, req.headers, req.post_data))
         route.fulfill(
             json={
@@ -67,12 +74,42 @@ with sync_playwright() as p:
         t.select_option("#provider", provider)
         assert t.input_value("#secret") == ""
         if provider != "Local":
+            assert t.is_disabled("#loadModels")
+            if provider == "OpenAI":
+                t.fill("#secret", "invalid")
+                t.click("#loadModels")
+                t.wait_for_selector("#modelStatus:text('401')")
             t.fill("#secret", "test-secret-" + provider)
         else:
             t.fill("#url", "https://example.com")
-            t.click("#connect")
-            assert t.is_visible("#secret")
+            t.click("#loadModels")
+            t.wait_for_selector("#modelStatus:text('localhost')")
+            assert t.is_disabled("#connect")
             t.fill("#url", "http://localhost:11434/v1/chat/completions")
+        t.click("#loadModels")
+        t.wait_for_selector("#model")
+        assert t.locator("[role=option]").count() == 3
+        t.fill("#model", "made-up")
+        t.press("#model", "Enter")
+        assert t.is_disabled("#connect") and "No matching" in t.inner_text("#modelStatus")
+        t.fill("#model", "MiNi")
+        assert t.locator("[role=option]").count() == 2
+        t.press("#model", "ArrowDown")
+        assert t.get_attribute("#model", "aria-activedescendant") == "model-option-1"
+        t.press("#model", "Enter")
+        assert t.input_value("#model") == "chat-mini-plus"
+        t.click("#model")
+        t.press("#model", "Escape")
+        assert t.is_visible("#model") and t.is_hidden("#modelList")
+        if provider == "Local":
+            t.fill("#url", "http://localhost:11434")
+        else:
+            t.fill("#secret", "test-secret-" + provider + "-updated")
+        assert t.is_hidden("#model") and t.is_disabled("#connect")
+        t.click("#loadModels")
+        t.fill("#model", "mini")
+        t.press("#model", "Enter")
+        assert t.input_value("#model") == "chat-mini"
         t.click("#connect")
         t.click("[data-tab=edit]")
         t.click("[data-rewrite=summary]")
@@ -89,6 +126,7 @@ with sync_playwright() as p:
         assert t.input_value("#summary") == "Clearer version"
         assert "test-secret" not in t.evaluate("JSON.stringify(localStorage)")
         assert "Jordan Reed" not in requests[-1][-1]
+        assert json.loads(requests[-1][-1])["model"] == "chat-mini"
         print(provider, "passed")
     assert "authorization" not in requests[-1][1]
     t.click("[data-tab=job]")
@@ -208,6 +246,8 @@ with sync_playwright() as p:
     t.click("#parse")
     t.click("#assist")
     t.fill("#secret","test-secret")
+    t.click("#loadModels")
+    t.click("#model-option-0")
     t.click("#connect")
     assert len(requests) == count
     t.click("#sendImport")
@@ -251,23 +291,23 @@ with sync_playwright() as p:
 
     with ThreadingHTTPServer(("127.0.0.1", 0), LocalModel) as local:
         Thread(target=local.serve_forever, daemon=True).start()
-        t = b.new_page()
+        t = b.new_page(viewport={"width": 360, "height": 740}, has_touch=True)
         t.on("pageerror", lambda e: errors.append(str(e)))
         t.goto(origin)
         t.fill("#summary", "A short summary.")
         t.click("#settings")
         t.select_option("#provider", "Local")
         t.fill("#url", f"http://127.0.0.1:{local.server_port}")
-        t.click("#testLocal")
-        t.wait_for_selector("#localStatus:text('Cannot reach')")
-        assert origin in t.inner_text("#localStatus")
+        t.click("#loadModels")
+        t.wait_for_selector("#modelStatus:text('Cannot reach')")
+        assert origin in t.inner_text("#modelStatus")
         assert calls == [("OPTIONS", "/v1/models")]
         LocalModel.allowed = True
-        t.click("#testLocal")
-        t.wait_for_selector("#installed")
+        t.click("#loadModels")
+        t.wait_for_selector("#modelList")
         assert calls[-1] == ("GET", "/v1/models")
         assert all(call[0] != "POST" for call in calls)
-        t.select_option("#installed", "example:latest")
+        t.tap("#model-option-0")
         t.click("#connect")
         t.click("[data-rewrite=summary]")
         t.click("#send")

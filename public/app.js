@@ -1,8 +1,9 @@
+import { modelPicker } from "./model-picker.js";
 import { dashboard, keywordChanges } from "./dashboard.js";
 import { extract } from "./documents.js";
 import { parseResume, modelResume, schemas } from "./import.js";
 import { blank, example, professional, scores, compare } from "./resume.js";
-import { defaults, ask, localURL, localModels } from "./ai.js";
+import { defaults, ask, localURL, discoverModels } from "./ai.js";
 import { preview } from "./preview.js";
 const $ = (s) => document.querySelector(s);
 const all = (s) => document.querySelectorAll(s);
@@ -421,14 +422,32 @@ $("#settings").onclick = () => settings();
 function settings(after) {
   open(
     "AI settings",
-    '<p>Connect your own provider. Requests go directly from this tab to the chosen provider and may incur usage charges. Keys stay in memory until you disconnect or reload.</p><label>Provider<select id="provider"><option>OpenAI</option><option>Claude</option><option>Local</option></select></label><label id="urlLabel">OpenAI-compatible chat completions URL<input id="url"></label><label>Model ID<input id="model"></label><label><span id="keyLabel">API key</span><input id="secret" autocomplete="off" type="password"></label><div id="localTools" hidden>      <button class="outline" id="testLocal">Test connection</button>      <p id="localStatus" role="status"></p>      <label hidden id="available">Available models<select id="installed"></select></label>      <details id="setup"><summary>Set up Ollama</summary>      <p>Run Ollama on the computer where you opened Folio. Keep it bound to loopback. Allow local network access for this site if your browser asks.</p>      <p>Only allow a site you trust. Pages on that origin can call your local models. Add this origin to OLLAMA_ORIGINS and restart Ollama. Preserve existing trusted origins with commas.</p>      <pre id="origin"></pre>      <label>Ollama installation<select id="platform"><option>macOS app</option><option>Windows app</option><option>Linux systemd</option><option>Docker</option></select></label>      <p id="steps"></p><pre id="command"></pre>      <p>After restarting, test the connection and select an installed model. If none are listed, install a model in Ollama first.</p></details></div><p id="hint"></p><div class="actions"><button id="connect" class="primary">Use provider</button><button id="disconnect">Disconnect</button></div>',
+    `<p>Connect your own provider. Requests go directly from this tab to the chosen provider and may incur usage charges. Keys stay in memory until you disconnect or reload.</p>
+    <label>Provider<select id="provider"><option>OpenAI</option><option>Claude</option><option>Local</option></select></label>
+    <label id="urlLabel">OpenAI-compatible chat completions URL<input id="url"></label>
+    <label><span id="keyLabel">API key</span><input id="secret" autocomplete="off" type="password"></label>
+    <button class="outline" id="loadModels">Load models</button>
+    <p id="modelStatus" role="status"></p>
+    <div hidden id="available">
+      <label for="model">Available models</label>
+      <input id="model" role="combobox" aria-controls="modelList" aria-expanded="false" aria-autocomplete="list" aria-describedby="modelStatus" autocomplete="off" spellcheck="false" placeholder="Search models…">
+      <div id="modelList" role="listbox" aria-label="Available models" hidden></div></div>
+    <div id="localTools" hidden><details id="setup"><summary>Set up Ollama</summary>
+      <p>Run Ollama on the computer where you opened Folio. Keep it bound to loopback. Allow local network access for this site if your browser asks.</p>
+      <p>Only allow a site you trust. Pages on that origin can call your local models. Add this origin to OLLAMA_ORIGINS and restart Ollama. Preserve existing trusted origins with commas.</p>
+      <pre id="origin"></pre>
+      <label>Ollama installation<select id="platform"><option>macOS app</option><option>Windows app</option><option>Linux systemd</option><option>Docker</option></select></label>
+      <p id="steps"></p><pre id="command"></pre>
+      <p>After restarting, load models and select an installed model. If none are listed, install a model in Ollama first.</p></details></div>
+    <p id="hint"></p>
+    <div class="actions"><button id="connect" class="primary">Use provider</button><button id="disconnect">Disconnect</button></div>`,
   );
   const provider = $("#provider");
   provider.value = config?.provider || "OpenAI";
   const tools = $("#localTools"),
-    status = $("#localStatus"),
-    test = $("#testLocal"),
-    installed = $("#installed");
+    status = $("#modelStatus"),
+    load = $("#loadModels"),
+    picker = modelPicker($("#model"), $("#modelList"), status, $("#connect"));
   const origin = location.origin;
   $("#origin").textContent = origin;
   const platform = $("#platform");
@@ -464,66 +483,57 @@ function settings(after) {
   function resetCheck() {
     check?.abort();
     check = null;
-    test.disabled = false;
+    load.disabled = provider.value !== "Local" && !$("#secret").value.trim();
     $("#available").hidden = true;
-    installed.replaceChildren();
-    status.textContent = "Checks the model list without sending résumé data.";
+    picker.setModels([]);
+    status.textContent = load.disabled
+      ? "Enter your API key to load models."
+      : "Loading models sends no résumé data.";
   }
   $("#url").oninput = $("#secret").oninput = resetCheck;
-  installed.onchange = () => {
-    if (installed.value) $("#model").value = installed.value;
-  };
-  test.onclick = async () => {
+  load.onclick = async () => {
     resetCheck();
     const controller = (check = request = new AbortController());
     const timer = setTimeout(() => controller.abort(), 15000);
-    test.disabled = true;
-    status.textContent = "Checking local models…";
+    load.disabled = true;
+    status.textContent = "Loading models…";
     try {
-      const ids = await localModels(
-        $("#url").value.trim(),
-        $("#secret").value.trim(),
+      const ids = await discoverModels(
+        {
+          provider: provider.value,
+          endpoint: $("#url").value.trim(),
+          key: $("#secret").value.trim(),
+        },
         controller.signal,
       );
       if (check !== controller || !tools.isConnected) return;
-      status.textContent = ids.length
-        ? "Connected. Choose a model or enter its ID."
-        : "Connected, but the server listed no models. Install a model and try again.";
-      if (ids.length) {
-        const model = $("#model");
-        installed.add(new Option("Choose a model", ""));
-        for (const id of ids) installed.add(new Option(id, id));
-        const match =
-          ids.find((id) => id === model.value) ||
-          ids.find((id) => id === model.value + ":latest");
-        if (match) {
-          installed.value = match;
-          model.value = match;
-        } else if (model.value === defaults.Local.model) model.value = "";
-        $("#available").hidden = false;
-        $("#setup").open = false;
+      if (!ids.length) {
+        status.textContent =
+          provider.value === "Local"
+            ? "No chat models found. Install a chat model and load models again."
+            : "No chat models found. Check model access for your API key.";
+        return;
       }
+      $("#available").hidden = false;
+      $("#setup").open = false;
+      picker.setModels(ids);
     } catch (error) {
       if (check !== controller || !tools.isConnected) return;
       status.textContent = error.message;
-      $("#setup").open = true;
+      $("#setup").open = provider.value === "Local";
     } finally {
       clearTimeout(timer);
-      if (check === controller) test.disabled = false;
+      if (check === controller) load.disabled = false;
     }
   };
-  $("#model").oninput = () => {
-    installed.value = $("#model").value;
-  };
   function fill() {
-    resetCheck();
     const local = provider.value === "Local";
     const initial =
       provider.value === config?.provider ? config : defaults[provider.value];
     tools.hidden = $("#urlLabel").hidden = !local;
     $("#url").value = local ? initial.endpoint : "";
-    $("#model").value = initial.model;
     $("#secret").value = initial.key || "";
+    resetCheck();
     $("#keyLabel").textContent = "API key" + (local ? " (optional)" : "");
     $("#hint").textContent = local
       ? "Ollama or LM Studio on this device. A server base URL or full chat completions URL works."
@@ -539,12 +549,9 @@ function settings(after) {
   };
   $("#connect").onclick = () => {
     const key = $("#secret").value.trim(),
-      model = $("#model").value.trim();
+      model = picker.value();
     if (!model || (!key && provider.value !== "Local"))
-      return ($("#hint").textContent =
-        provider.value === "Local"
-          ? "Choose or enter a model ID."
-          : "Enter the model ID and API key.");
+      return (status.textContent = "Load models and choose one from the list.");
     try {
       const endpoint =
         provider.value === "Local"
