@@ -200,7 +200,7 @@ Substack or similar.
 
 ## Repository and delivery
 
-- Local workspace `~/github/simplifaid-news-py`, proposed remote `xyxdotdev/simplifaid-news`, branch `master`.
+- Local workspace `~/github/simplifaid-news-py`, remote `brxyxn/simplifaid-news`, branch `master`.
 - One uv project with `src/news/{fetcher,editor,web,store}`, shared clock, `tests/`,
   `scripts/check_feeds.py`, `web/` for asset tooling and `infra/` for OpenTofu.
 - Package separate Linux arm64 ZIPs with shared code and only the dependencies each function uses.
@@ -210,9 +210,10 @@ Substack or similar.
 - CI in containers on self-hosted runners runs Ruff, mypy, pytest with DynamoDB Local,
   pnpm asset builds, ZIP checks and OpenTofu format, validation and tests. Feed checks are advisory.
 
-- Deploy on push to `master`, GitHub environment `prod`: build Lambda zips, `tofu apply`. AWS
-  access via GitHub OIDC role (no long-lived keys); Cloudflare API token as an environment
-  secret. Only `prod` exists in v1.
+- The owner builds CI/CD. Start with manually approved releases of tested master artifacts
+  through GitHub OIDC and OpenTofu. Follow the [deployment guide](../../deploy.md) for
+  collector, editor and web stages. Verify duplicate handling before scheduling the editor.
+  Only the public site stage needs Cloudflare credentials.
 - Sentry (errors) in all three Lambdas.
 - Runbook added to `~/github/runbooks`: AWS account setup (budget alert at $1, OIDC role, state
   bucket), Cloudflare API token scopes, first deploy.
@@ -241,7 +242,6 @@ Substack or similar.
 
 - DynamoDB key design within the stated access patterns and capacity cap.
 - Exact prompts and JSON schema for the editor, within the rules above.
-- Whether CloudFront is needed at all: if Cloudflare (free plan) can send to the Lambda function
-  URL with the right Host header, CloudFront could be dropped. Keep CloudFront unless that is
-  verified.
+- Retain CloudFront OAC to sign requests to the IAM-protected Lambda URL.
+  Verify distribution-scoped permissions and origin denial before publishing.
 - Page styling details after the owner approves mockups.

@@ -60,3 +60,6 @@ sh scripts/build-lambdas.sh editor
 Tests simulate the model and require no API key. The build produces
 `dist/editor.zip` for Python 3.13 on Linux ARM64. Use the same script
 with `fetcher` to package the collector.
+
+See the [AWS deployment guide](docs/deploy.md) for CI inputs, the first
+collector exercise, GitHub identity setup and deployment readiness.
