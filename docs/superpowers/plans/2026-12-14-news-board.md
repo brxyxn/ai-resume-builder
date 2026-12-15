@@ -120,10 +120,10 @@ Create `src/news/store/editor.py` and `tests/editor/test_store.py`. Extend the s
 - Add dataclasses `StoryRef(id, day, headline)`, `NewStory(id, day, rank: int, headline, summary, why, topic, created: str, sources: list[dict])`, `RunRecord(at, status, articles, stories, attached, skipped, input_tokens, output_tokens, error)`; add Store methods `latest_day_stories() -> list[StoryRef]` (stories of the newest `DAYS` entry), `write_results(day: str, new: list[NewStory], attach: dict[str, list[Article]], done: list[Article]) -> None` (puts stories, pointers and `DAYS` item; appends sources to attached stories with `list_append`; deletes `done` pending items via `batch_writer`), `record_run(r: RunRecord) -> None`.
 - Key layout exactly as `docs/data-model.md`.
 
-- [ ] **Step 1:** Reuse the shared table fixture.
-- [ ] **Step 2: Failing tests:** `test_pending_newest_first`; `test_write_results_new_story` (story readable by `DAY#` and pointer, `DAYS` count = 1, pending deleted); `test_write_results_attach_appends_sources_and_keeps_text`; `test_latest_day_stories_uses_newest_day`.
-- [ ] **Step 3:** `uv run pytest tests/editor` → FAIL. **Step 4:** Implement. **Step 5:** PASS; `uv run ruff check && uv run ruff format --check` clean.
-- [ ] **Step 6: Commit** `feat(editor): dynamodb store`.
+- [x] **Step 1:** Reuse the shared table fixture.
+- [x] **Step 2: Failing tests:** `test_pending_newest_first`; `test_write_results_new_story` (story readable by `DAY#` and pointer, `DAYS` count = 1, pending deleted); `test_write_results_attach_appends_sources_and_keeps_text`; `test_latest_day_stories_uses_newest_day`.
+- [x] **Step 3:** `uv run pytest tests/editor` → FAIL. **Step 4:** Implement. **Step 5:** PASS; `uv run ruff check && uv run ruff format --check` clean.
+- [x] **Step 6: Commit** `feat(editor): dynamodb store`.
 
 ### Task 6: Prompt, single request and validation
 
@@ -136,10 +136,10 @@ Create `src/news/store/editor.py` and `tests/editor/test_store.py`. Extend the s
 
 `SYSTEM_PROMPT` must state, in English: the reader is a beginner and the site belongs to simplifAId, a channel that teaches AI simply; use only facts in the titles and snippets; group articles about the same news into one story; attach an article to a previous story only when it is clearly the same news; headline plain and ≤ 90 characters; summary 2–3 short sentences with simple words; `why` one sentence on why it matters to a beginner; order stories most significant first; skip deals, shopping, sponsored posts, podcasts, tutorial-only posts and anything not about AI (put their numbers in `skipped`).
 
-- [ ] **Step 1: Failing tests** for `validate_result` (Review Focus 2): valid result passes and preserves order; article number 0 or > n → `InvalidResult`; number used twice (across stories, attach and skipped) → `InvalidResult`; unknown story id in `attach` → `InvalidResult`; topic not in enum → `InvalidResult`; headline 91 chars → `InvalidResult`; story with no articles → `InvalidResult`; numbers not mentioned anywhere are treated as skipped.
-- [ ] **Step 2: Failing tests** for `build_user_message`: numbering starts at 1 and follows input order; snippet newlines collapsed; previous stories listed with ids. `new_story_id()` matches `^[0-9a-hjkmnp-tv-z]{8}$`.
-- [ ] **Step 3:** Run → FAIL. **Step 4:** Implement. **Step 5:** PASS, ruff clean.
-- [ ] **Step 6: Commit** `feat(editor): prompt, schema and validation`.
+- [x] **Step 1: Failing tests** for `validate_result` (Review Focus 2): valid result passes and preserves order; article number 0 or > n → `InvalidResult`; number used twice (across stories, attach and skipped) → `InvalidResult`; unknown story id in `attach` → `InvalidResult`; topic not in enum → `InvalidResult`; headline 91 chars → `InvalidResult`; story with no articles → `InvalidResult`; numbers not mentioned anywhere are treated as skipped.
+- [x] **Step 2: Failing tests** for `build_user_message`: numbering starts at 1 and follows input order; snippet newlines collapsed; previous stories listed with ids. `new_story_id()` matches `^[0-9a-hjkmnp-tv-z]{8}$`.
+- [x] **Step 3:** Run → FAIL. **Step 4:** Implement. **Step 5:** PASS, ruff clean.
+- [x] **Step 6: Commit** `feat(editor): prompt, schema and validation`.
 
 ### Task 7: Editor run and handler
 
@@ -153,10 +153,11 @@ Create `src/news/store/editor.py` and `tests/editor/test_store.py`. Extend the s
 
 Behaviour: no pending articles → record run `status="empty"`, **no model call**. Otherwise disable SDK retries with `max_retries=0`, snapshot pending keys and take the newest 250; call the model once; on exception or `InvalidResult` call once more; on second failure record `status="failed"` with the error, report to Sentry, leave everything pending. On success: day = Guatemala date of `now`; stories get ranks 1..n in returned order and `sources` built from their articles; `write_results`; articles over the 250 cap and skipped ones are deleted from pending too; record `status="ok"` with counts and tokens.
 
-- [ ] **Step 1: Failing tests** with a fake model callable and the real store fixture: `test_no_pending_no_call` (fake asserts not called); `test_one_call_on_success` (call count 1, stories written, pending empty); `test_retry_once_then_succeed` (first returns invalid, second valid → count 2, ok); `test_two_failures_leave_pending` (count 2, pending unchanged, run `failed`); `test_cap_250` (300 pending → model sees 250 newest, all 300 removed on success); `test_day_is_guatemala` (`now` = 2026-12-15T05:30Z → day `2026-12-14`).
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS, ruff clean.
-- [ ] **Step 5:** Check `sh scripts/build-lambdas.sh editor` builds `dist/editor.zip` containing news/editor/handler.py and openai/.
-- [ ] **Step 6: Commit** `feat(editor): daily run and lambda handler`. Open **PR 2** (base: PR 1 branch).
+- [x] **Step 1: Failing tests** with a fake model callable and the real store fixture: `test_no_pending_no_call` (fake asserts not called); `test_one_call_on_success` (call count 1, stories written, pending empty); `test_retry_once_then_succeed` (first returns invalid, second valid → count 2, ok); `test_two_failures_leave_pending` (count 2, pending unchanged, run `failed`); `test_cap_250` (300 pending → model sees 250 newest, all 300 removed on success); `test_day_is_guatemala` (`now` = 2026-12-15T05:30Z → day `2026-12-14`).
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS, ruff clean.
+- [x] **Step 5:** Check `sh scripts/build-lambdas.sh editor` builds `dist/editor.zip` containing news/editor/handler.py and openai/.
+- [x] **Step 6: Commit** `feat(editor): daily run and lambda handler`.
+- [ ] Open **PR 2** against master (fetcher already included).
 
 ## PR 3 — Web board
 
