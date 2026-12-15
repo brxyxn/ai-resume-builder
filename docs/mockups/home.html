@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="board.js" defer></script>
   </head>
-  <body>
+  <body class="home">
     <header>
       <div class="wrap row">
         <a class="brand" href="home.html" aria-label="simplifAId home">
@@ -18,30 +18,27 @@
           <span>simplif<em>AI</em>d</span></a
         >
         <div class="right">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4" /></svg
-          ><time datetime="2026-12-15"><span class="weekday">Tuesday, </span>December 15, 2026</time>
-          <button class="theme" aria-label="Dark mode" aria-pressed="false">
+          <a class="jump" href="#latest">Just in</a
+          ><button class="theme" aria-label="Dark mode" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" /></svg
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
               />
-            </svg>
-          </button>
+            </svg></button
+          ><a class="primary" href="#briefing">Daily briefing <span>↓</span></a>
         </div>
       </div>
     </header>
     <main class="wrap">
       <div class="hero">
-        <div>
-          <h1>AI news, <em>simplified.</em></h1>
-          <p>The latest in AI, explained in plain English.</p>
-        </div>
-        <img src="paper.svg" alt="" />
+        <time datetime="2026-12-15">Tuesday, December 15, 2026</time>
+        <h1>AI news, simplified.</h1>
+        <p>A daily briefing in plain English, with links to every source.</p>
       </div>
       <div class="board">
-        <aside>
+        <aside id="latest">
           <div class="day">
             <h2>Just in</h2>
             <small>Updated every 30 min</small>
@@ -102,7 +99,7 @@
             ></a>
           </div>
         </aside>
-        <div class="feed">
+        <div class="feed" id="briefing">
           <div class="day">
             <h2>Daily briefing</h2>
             <label class="filter"
@@ -119,6 +116,7 @@
           </div>
           <section aria-label="Today">
             <article id="mini" data-topic="Models">
+              <div class="art" aria-hidden="true"></div>
               <div class="meta">
                 <span class="tag models"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -170,6 +168,7 @@
               </div>
             </article>
             <article id="notes" data-topic="Tools & Products">
+              <div class="art" aria-hidden="true"></div>
               <div class="meta">
                 <span class="tag tools"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -217,6 +216,7 @@
           <section>
             <h2>Yesterday <small>December 14</small></h2>
             <article id="fold" data-topic="Research">
+              <div class="art" aria-hidden="true"></div>
               <div class="meta">
                 <span class="tag research"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -261,6 +261,7 @@
               </div>
             </article>
             <article id="chip" data-topic="Hardware">
+              <div class="art" aria-hidden="true"></div>
               <div class="meta">
                 <span class="tag hardware"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -309,6 +310,7 @@
           <section id="older" hidden>
             <h2>Sunday <small>December 13</small></h2>
             <article id="whisper" data-topic="Models">
+              <div class="art" aria-hidden="true"></div>
               <div class="meta">
                 <span class="tag models"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -361,6 +363,8 @@
         </div>
       </div>
     </main>
-    <footer>Sample edition · Illustrative dates and times · Guatemala time</footer>
+    <footer>
+      <a href="home.html">simplifAId</a>Sample edition · Illustrative dates and times · Guatemala time
+    </footer>
   </body>
 </html>

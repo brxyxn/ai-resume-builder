@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="board.js" defer></script>
   </head>
-  <body>
+  <body class="story">
     <header>
       <div class="wrap row">
         <a class="brand" href="home.html" aria-label="simplifAId home">
@@ -18,17 +18,16 @@
           <span>simplif<em>AI</em>d</span></a
         >
         <div class="right">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4" /></svg
-          ><time datetime="2026-12-15"><span class="weekday">Tuesday, </span>December 15, 2026</time>
-          <button class="theme" aria-label="Dark mode" aria-pressed="false">
+          <a class="jump" href="home.html#latest">Just in</a
+          ><button class="theme" aria-label="Dark mode" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" /></svg
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
               />
-            </svg>
-          </button>
+            </svg></button
+          ><a class="primary" href="home.html#briefing">Daily briefing <span>→</span></a>
         </div>
       </div>
     </header>
@@ -45,6 +44,7 @@
           ><time>Dec 15, 2026 · 6:00 AM</time>
         </div>
         <h1>OpenAI launches a smaller, cheaper version of GPT-4o</h1>
+        <div class="art" aria-hidden="true"></div>
         <p>
           OpenAI’s new GPT-4o mini can read text and images. It costs developers less to run than GPT-3.5
           Turbo and is replacing it in ChatGPT.
@@ -94,6 +94,7 @@
           ><time>Dec 15, 2026 · 6:00 AM</time>
         </div>
         <h1>NotebookLM turns your notes into a podcast</h1>
+        <div class="art" aria-hidden="true"></div>
         <p>
           Google’s study tool can now turn the sources you upload into a conversation between two AI hosts.
           They explain key ideas and connect details across documents.
@@ -135,6 +136,7 @@
           ><time>Dec 14, 2026 · 6:00 AM</time>
         </div>
         <h1>AlphaFold 3 predicts how molecules fit together</h1>
+        <div class="art" aria-hidden="true"></div>
         <p>
           Scientists can use AlphaFold 3 to predict how proteins interact with DNA and other molecules.
           Earlier versions focused mainly on the shape of proteins.
@@ -177,6 +179,7 @@
           ><time>Dec 14, 2026 · 6:00 AM</time>
         </div>
         <h1>Apple brings its M4 chip to the iPad Pro</h1>
+        <div class="art" aria-hidden="true"></div>
         <p>
           Apple introduced a new chip for the iPad Pro. It includes a faster processor dedicated to tasks like
           separating a subject from the background of a video.
@@ -216,6 +219,7 @@
           ><time>Dec 13, 2026 · 6:00 AM</time>
         </div>
         <h1>Whisper turns speech into text in multiple languages</h1>
+        <div class="art" aria-hidden="true"></div>
         <p>
           OpenAI released a tool that transcribes spoken words and can translate speech into English.
           Developers can download the model and run it themselves.
@@ -250,6 +254,8 @@
         </div>
       </article>
     </main>
-    <footer>Sample edition · Illustrative dates and times · Guatemala time</footer>
+    <footer>
+      <a href="home.html">simplifAId</a>Sample edition · Illustrative dates and times · Guatemala time
+    </footer>
   </body>
 </html>

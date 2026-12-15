@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200">
+  <rect width="220" height="200" fill="#fec137"/>
+  <defs><g id="form"><path d="m110 30 84 44-84 44-84-44z"/></g></defs>
+  <g fill="none" stroke="#101214" stroke-width="1.8">
+    <use href="#form" transform="translate(0 0)"/>
+    <use href="#form" transform="translate(0 4)"/>
+    <use href="#form" transform="translate(0 8)"/>
+    <use href="#form" transform="translate(0 12)"/>
+    <use href="#form" transform="translate(0 16)"/>
+    <use href="#form" transform="translate(0 20)"/>
+    <use href="#form" transform="translate(0 24)"/>
+    <use href="#form" transform="translate(0 28)"/>
+    <use href="#form" transform="translate(0 32)"/>
+    <use href="#form" transform="translate(0 36)"/>
+    <use href="#form" transform="translate(0 40)"/>
+    <use href="#form" transform="translate(0 44)"/>
+    <use href="#form" transform="translate(0 48)"/>
+    <use href="#form" transform="translate(0 52)"/>
+    <use href="#form" transform="translate(0 56)"/>
+  </g>
+</svg>
