@@ -32,6 +32,8 @@ list on a shared story page. Preserve visible outlet names and link labels.
   in deep blue on pale blue (#e6f5ff). Place the near-black news board (#15171a) across
   the transition to slate (#e2e8f0). Use navy (#0f172a) for the footer
   and the explanation on the story page.
+- In dark mode, use a continuous charcoal body (#101216) behind the
+  near-black board (#07090b). Keep the slate transition in light mode only.
 - Use #0095f6 for the brand spark, live indicator, Models artwork, footer
   wordmark, story emphasis and closing action. Pair filled blue buttons with
   #15171a text. Use #0066ac for small blue text on light backgrounds and

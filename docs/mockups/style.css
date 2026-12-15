@@ -30,7 +30,6 @@
   --line: #374151;
   --bg: #101216;
   --paper: #242830;
-  --slate: #0f172a;
   --tint: #343943;
   --hover: var(--accent-light);
   --frame: #07090b;
@@ -197,7 +196,7 @@ header .wrap {
   font-size: clamp(17px, 1.75vw, 24px);
   line-height: 1.5;
 }
-.home {
+:root:not(.night) .home {
   background: linear-gradient(var(--bg) 0 565px, var(--slate) 565px);
 }
 .board {
