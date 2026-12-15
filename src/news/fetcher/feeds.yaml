@@ -1,0 +1,23 @@
+# Checked 2026-12-14. Meta AI returned HTML, Anthropic and The Batch returned
+# 404, and VentureBeat rate-limited requests. Recheck before adding them.
+# NVIDIA's deep learning category was stale, so use the current blog feed.
+- {source: OpenAI, category: AI lab, url: 'https://openai.com/news/rss.xml'}
+- {source: Google DeepMind, category: AI lab, url: 'https://deepmind.google/blog/rss.xml'}
+- {source: Google Research, category: AI lab, url: 'https://research.google/blog/rss/'}
+- {source: Google AI, category: AI lab, url: 'https://blog.google/technology/ai/rss/'}
+- {source: Hugging Face, category: AI lab, url: 'https://huggingface.co/blog/feed.xml'}
+- {source: NVIDIA, category: AI lab, url: 'https://blogs.nvidia.com/feed/'}
+- {source: Apple ML Research, category: AI lab, url: 'https://machinelearning.apple.com/rss.xml'}
+- {source: Microsoft Research, category: AI lab, url: 'https://www.microsoft.com/en-us/research/feed/'}
+- {source: MIT Technology Review, category: AI desk, url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed/'}
+- {source: MIT News, category: AI desk, url: 'https://news.mit.edu/rss/topic/artificial-intelligence2'}
+- {source: IEEE Spectrum, category: AI desk, url: 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss'}
+- {source: The Verge, category: AI desk, url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml'}
+- {source: TechCrunch, category: AI desk, url: 'https://techcrunch.com/category/artificial-intelligence/feed/'}
+- {source: Ars Technica, category: AI desk, url: 'https://arstechnica.com/ai/feed/'}
+- {source: WIRED, category: AI desk, url: 'https://www.wired.com/feed/tag/ai/latest/rss'}
+- {source: Simon Willison, category: Explainer, url: 'https://simonwillison.net/atom/everything/'}
+- {source: Import AI, category: Explainer, url: 'https://importai.substack.com/feed'}
+- {source: Ahead of AI, category: Explainer, url: 'https://magazine.sebastianraschka.com/feed'}
+- {source: One Useful Thing, category: Explainer, url: 'https://www.oneusefulthing.org/feed'}
+- {source: Latent Space, category: Explainer, url: 'https://www.latent.space/feed'}
