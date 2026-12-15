@@ -1,5 +1,10 @@
 {
   "name": "ai-resume-builder",
+  "deploy": {
+    "install": "echo 'No dependencies to install'",
+    "build": "sh scripts/build.sh",
+    "output_directory": "dist"
+  },
   "env": {
     "production": {},
     "preview": {}

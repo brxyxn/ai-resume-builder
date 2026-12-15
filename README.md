@@ -33,15 +33,25 @@ aws amplifygen3 deploy --prebuilt public --env preview
 
 Only public/ should be served. No credentials belong in that directory. The local fonts are Inter and Source Serif 4, and the interface icons are Lucide. Licenses are included under public/assets.
 
-## GitHub Actions
+## GitHub Actions and Amplify
 
-Pull requests run CI with read-only repository access. Pushes to main and manual runs of **Validate and deploy preview** run the same checks on the exact commit before deployment. Only main can publish. Deployment jobs run one at a time, reject outdated commits and compare the deployed HTML, CSS and JavaScript with the checkout. The run summary links to the verified preview. Production is excluded.
+[CI](.github/workflows/ci.yml) runs on pull requests, merge queues, pushes to main and manual runs. The **test** check validates JavaScript, runs unit tests, checks the static site package and exercises the app in Chrome. GitHub Actions has read-only access and needs no AWS credentials.
 
-Run the browser checks locally with Chrome or Chromium installed. In a Python virtual environment run `python -m pip install playwright==1.62.0` and `python test/browser.py`. AI calls use simulated responses and require no keys.
+To run browser tests locally, install Chrome or Chromium and run `python -m pip install playwright==1.62.0` in a Python virtual environment, then `python test/browser.py`. The tests simulate AI responses without API keys.
 
-### Enable preview delivery
+Amplify Gen 3 handles deployments independently. [amplify.jsonc](amplify.jsonc) runs `sh scripts/build.sh` from the repository root to copy only `public/` into a fresh `dist/` directory. No package install is needed.
 
-1. In the Amplify AWS account, check IAM → Identity providers for `https://token.actions.githubusercontent.com`. Add it as an OpenID Connect provider if missing, with audience `sts.amazonaws.com`.
-2. Replace `ACCOUNT_ID` in both JSON templates under [deploy](deploy/) with your AWS account number when pasting into IAM. Create a role using [the custom trust policy](deploy/trust.json) and attach [the inline permissions policy](deploy/permissions.json). The trust policy assumes GitHub's standard branch subject. If your organization uses a customized OIDC subject, match its exact main branch subject. Restrict who can push to main and review workflow changes.
-3. In [Actions variables](https://github.com/xyxdotdev/ai-resume-builder/settings/variables/actions), create the repository variable `AWS_PREVIEW_ROLE_ARN` with the IAM role ARN. GitHub exchanges an OIDC token for short-lived AWS credentials. Never upload AWS access keys.
-4. From [Actions](https://github.com/xyxdotdev/ai-resume-builder/actions/workflows/preview.yml), run the workflow on main. Without the variable, CI runs and deployment is skipped. Once enabled, every successful main push can incur AWS charges. Remove the variable to pause delivery.
+### Connect GitHub for preview deployments
+
+1. In GitHub, protect `main` by requiring pull requests and the **test** status check before merging. Amplify does not wait for GitHub Actions on a push.
+2. Connect the existing Amplify app in us-east-1 to `xyxdotdev/ai-resume-builder`. Grant the Amplify GitHub App access only to this repository.
+3. Before pushing again, clear production branch tracking and set preview to track `main` on push. By default, Amplify assigns the default branch to production. If using the Gen 3 CLI with an authorized administrator profile, run these commands from the repository root after connecting.
+
+```sh
+aws amplifygen3 env edit --env production --git-branch "" --region us-east-1
+aws amplifygen3 env edit --env preview --git-branch main --region us-east-1
+aws amplifygen3 env get --env production --region us-east-1
+aws amplifygen3 env get --env preview --region us-east-1
+```
+
+Verify production has no tracked branches and preview tracks main with push deployments enabled. Check the next merged commit in the Amplify preview deployment history.

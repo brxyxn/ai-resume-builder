@@ -1,10 +1,17 @@
 name: CI
 on:
   pull_request:
-  workflow_call:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -21,12 +28,13 @@ jobs:
         run: |
           for file in public/*.js; do node --check "$file"; done
           node --test
+      - name: Verify Amplify site contents
+        run: |
+          sh scripts/build.sh
+          diff -r public dist
       - name: Exercise the app in Chrome
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"
           source "$RUNNER_TEMP/browser/bin/activate"
           python -m pip install playwright==1.62.0
           python test/browser.py
-      - name: Report missing preview configuration
-        if: github.ref == 'refs/heads/main' && vars.AWS_PREVIEW_ROLE_ARN == ''
-        run: echo "::warning::Preview skipped. Set AWS_PREVIEW_ROLE_ARN as described in the README."
