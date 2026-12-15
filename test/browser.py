@@ -132,6 +132,17 @@ with sync_playwright() as p:
         if filename != "sample.docx":
             t.click("#cancelImport")
             assert t.input_value("#edit [data-path=full]") == ""
+    for width in [1440, 320]:
+        t.set_viewport_size({"width": width, "height": 800})
+        for group in ["experience", "education"]:
+            add = t.locator(f"#draft [data-more={group}]")
+            field = t.locator(f'#draft [data-path^="{group}.0."]').last
+            box = field.bounding_box()
+            assert add.bounding_box()["y"] - box["y"] - box["height"] >= 12
+        assert t.eval_on_selector("dialog", "e => e.scrollWidth <= e.clientWidth")
+    t.click("[data-more=experience]")
+    t.click('[data-delete="experience.1"]')
+    assert t.locator("[data-delete^=experience]").count() == 1
     t.fill("#draft [data-path=title]", "Developer")
     t.click("#confirmImport")
     assert t.input_value("#edit [data-path=title]") == "Developer"

@@ -805,12 +805,13 @@ function showDraft(state) {
             ? draft[key]
                 .map(
                   (_, i) =>
-                    fields(key, i, draft) +
-                    '<button data-delete="' +
-                    key +
-                    "." +
-                    i +
-                    '">Remove entry</button>',
+                    `<div class="draft-entry">
+                      <div class="row">
+                        <b>${key === "experience" ? "Position" : "Education"} ${i + 1}</b>
+                        <button data-delete="${key}.${i}">Remove entry</button>
+                      </div>
+                      ${fields(key, i, draft)}
+                    </div>`,
                 )
                 .join("") +
               '<button class="outline" data-more="' +

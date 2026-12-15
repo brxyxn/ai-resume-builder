@@ -896,6 +896,26 @@ dialog:has(#draft) {
   padding: 0;
   row-gap: 0;
 }
+#draft .draft-entry {
+  margin-bottom: 16px;
+}
+#draft .draft-entry + .draft-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#draft .draft-entry .row {
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+#draft [data-delete] {
+  color: #7a4956;
+}
+#draft .draft-entry label:last-child {
+  margin-bottom: 0;
+}
+#draft [data-more] {
+  width: 100%;
+}
 #draft .verify,
 #draft :placeholder-shown {
   border-color: #c38726;
