@@ -1,8 +1,18 @@
+import {
+  jobInstruction,
+  parseReview,
+  renderReview,
+  recommendation,
+  postingChanged,
+  target as reviewTarget,
+  outdated,
+  progress,
+} from "./job.js";
 import { modelPicker } from "./model-picker.js";
-import { dashboard, keywordChanges } from "./dashboard.js";
+import { dashboard } from "./dashboard.js";
 import { extract } from "./documents.js";
 import { parseResume, modelResume, schemas } from "./import.js";
-import { blank, example, professional, scores, compare } from "./resume.js";
+import { blank, example, professional, scores } from "./resume.js";
 import { defaults, ask, localURL, discoverModels } from "./ai.js";
 import { preview } from "./preview.js";
 const $ = (s) => document.querySelector(s);
@@ -23,10 +33,7 @@ let r = structuredClone(example);
 try {
   r = JSON.parse(localStorage.getItem(key)) || r;
 } catch {}
-let config,
-  toastTimer,
-  request,
-  matched = false;
+let config, toastTimer, request;
 const modal = $("#modal");
 function toast(text) {
   $("#toast").hidden = false;
@@ -51,7 +58,7 @@ function refresh() {
   $("#template").value = r.template;
   preview(r);
   $("#scores").innerHTML = dashboard(r);
-  if (matched) analyze();
+  updateReviewStatus();
 }
 function save() {
   try {
@@ -253,7 +260,8 @@ function counts() {
         (read(x.dataset.count).trim().match(/\S+/g) || []).length + " words"),
   );
 }
-const opened = () => Array.from(all("details[open]"), (e) => e.id.slice(8));
+const opened = () =>
+  Array.from(all("#edit details[open]"), (e) => e.id.slice(8));
 $("#edit").oninput = (e) => {
   if (e.target.dataset.path) {
     write(e.target.dataset.path, e.target.value);
@@ -296,10 +304,7 @@ function tab(name) {
   $("#content").scrollTop = 0;
   $("#overview").hidden = name !== "edit";
   if (name === "ats") audit();
-  if (name === "job" && r.original && r.posting.trim()) {
-    matched = true;
-    analyze();
-  }
+  if (name === "job") showReview();
 }
 all("[data-tab]").forEach((btn) => (btn.onclick = () => tab(btn.dataset.tab)));
 function go(id) {
@@ -314,11 +319,10 @@ function go(id) {
 function newResume() {
   if (
     confirm(
-      "Replace this resume and job description with a blank one? This clears the saved copy on this device.",
+      "Replace this resume, job review and job description with a blank one? This clears the saved copy on this device.",
     )
   ) {
     r = blank();
-    matched = false;
     $("#results").replaceChildren();
     save();
     render();
@@ -331,7 +335,7 @@ $("#rename").onclick = () => {
     "Resume settings",
     '<label>Resume name<input id="name" maxlength="70" value="' +
       escape(r.name) +
-      '"></label><p>This resume and job description are saved in this browser. Anyone using this browser profile can see them.</p><div class="actions"><button class="primary" id="update">Save name</button><button id="reset">Start a new resume</button></div>',
+      '"></label><p>This resume, job review and job description are saved in this browser. Anyone using this browser profile can see them.</p><div class="actions"><button class="primary" id="update">Save name</button><button id="reset">Start a new resume</button></div>',
   );
   $("#update").onclick = () => {
     r.name = $("#name").value.trim() || "Untitled resume";
@@ -342,40 +346,55 @@ $("#rename").onclick = () => {
 };
 $("#posting").oninput = (e) => {
   r.posting = e.target.value;
-  matched = false;
-  $("#results").replaceChildren();
   save();
 };
-function analyze() {
-  const { found, missing } = compare(r);
-  const total = found.length + missing.length;
-  const tags = (arr) =>
-    arr.map((t) => "<span>" + escape(t) + "</span>").join("");
-  $("#results").innerHTML = total
-    ? "<h3>" +
-      found.length +
-      " of " +
-      total +
-      ' terms matched</h3><p>Based on frequent words in the posting. This is a keyword comparison, not an ATS score.</p><b>Missing terms</b><div class="tags">' +
-      (tags(missing) || "None") +
-      '</div><b>Already included</b><div class="tags good">' +
-      (tags(found) || "None") +
-      '</div><button class="outline" id="skillsLink">Edit skills ' +
-      icon("arrow-right") +
-      "</button>"
-    : "<p>Enter a job description with specific skills or requirements.</p>";
-  const changes = keywordChanges(r);
-  if (changes) {
-    const p = document.createElement("p");
-    p.className = "changes";
-    p.textContent = changes;
-    $("#results").prepend(p);
-  }
-  if (total) $("#skillsLink").onclick = () => go("skills");
+function updateReviewStatus() {
+  if (!$("#stale")) return;
+  $("#stale").textContent = outdated(r);
+  const changed = postingChanged(r);
+  for (const button of all(
+    "#results [data-action=tailor], #results [data-action=add]",
+  ))
+    button.disabled = changed;
 }
-$("#match").onclick = () => {
-  matched = true;
-  analyze();
+function showReview() {
+  $("#results").innerHTML = renderReview(r, escape, icon("chevron-down"));
+  updateReviewStatus();
+}
+$("#results").onclick = (e) => {
+  const button = e.target.closest("[data-action]");
+  if (!button) return;
+  const action = button.dataset.action;
+  if (action === "clear") {
+    if (confirm("Clear this review and recommendation progress?")) {
+      delete r.review;
+      showReview();
+      save();
+      $("#aiMatch").focus();
+    }
+    return;
+  }
+  const card = button.closest(".suggestion");
+  const rec = r.review.recommendations[card.dataset.index];
+  const path = reviewTarget(r, rec);
+  if (action === "edit") {
+    go(rec.section);
+    const input = path && $('#edit [data-path="' + path + '"]');
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ block: "center" });
+    }
+    return;
+  }
+  if (action === "add" || action === "tailor") {
+    if (path) review(path, { goal: action, recommendation: rec.text });
+    return;
+  }
+  rec.status = action;
+  card.innerHTML = recommendation(r, rec, escape);
+  $("#progress").textContent = progress(r.review);
+  save();
+  card.querySelector("button:enabled").focus();
 };
 $("#aiMatch").onclick = () => review("job");
 function audit() {
@@ -414,7 +433,7 @@ function audit() {
           "</button>",
       )
       .join("") +
-    '<button class="outline" id="returnJob">Check job keywords</button>';
+    '<button class="outline" id="returnJob">Open Job match</button>';
   all("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#returnJob").onclick = () => tab("job");
 }
@@ -579,7 +598,7 @@ function review(path, draft) {
     toast("Add some text to improve first.");
     return;
   }
-  if (!config) return settings(() => review(path));
+  if (!config) return settings(() => review(path, draft));
   const original = job ? "" : read(path);
   const addOnly = position && !original.trim();
   const goals = addOnly
@@ -595,7 +614,7 @@ function review(path, draft) {
     `<p>Review the information below before sending it to ${escape(config.provider)} · ${escape(config.model)}.</p>
     ${
       job
-        ? ""
+        ? "<p>A successful review replaces the previous analysis and progress in this browser. Verify suggestions before making changes.</p>"
         : `<label>Writing goal<select id="goal">${goals}
       ${position ? '<option value="add">Add a responsibility</option>' : ""}
     </select></label>`
@@ -609,8 +628,9 @@ function review(path, draft) {
     </div>`
         : ""
     }
+    ${draft?.recommendation ? "<p>Recommendation · " + escape(draft.recommendation) + "</p>" : ""}
     <pre></pre><p id="message" role="status"></p>
-    <button id="send" class="primary">${icon("sparkles")}Generate suggestion</button>`,
+    <button id="send" class="primary">${icon("sparkles")}${job ? "Send and review" : "Generate suggestion"}</button>`,
   );
   const goal = $("#goal");
   const notes = $("#notes");
@@ -628,7 +648,11 @@ function review(path, draft) {
       return data;
     }
     return goal.value === "tailor"
-      ? { text: original, posting: r.posting }
+      ? {
+          text: original,
+          posting: r.posting,
+          recommendation: draft?.recommendation,
+        }
       : { text: original };
   }
   function showGoal() {
@@ -655,11 +679,11 @@ function review(path, draft) {
       return ($("#message").textContent =
         "Add a job description in Job match first.");
     const instruction = job
-      ? "Identify required vs preferred qualifications, matching evidence, missing skills and 3 concrete truthful improvements to this resume for the posting. Include ATS wording advice. No score. Under 250 words."
+      ? jobInstruction
       : adding
         ? "Turn the responsibility into one concise resume bullet starting with an action verb. Use only facts in the responsibility. Use the job posting only to prioritize relevant details and choose equivalent terminology. Never infer duties, tools, frequency, leadership or results from the posting. Return one line without a bullet marker or explanation."
         : goal.selectedOptions[0].textContent.trim() +
-          ". Return only the revised " +
+          ". Treat a recommendation as an editing suggestion only, never evidence. Return only the revised " +
           (path === "summary"
             ? "summary in one paragraph."
             : "achievements, one per line without bullet markers.") +
@@ -670,6 +694,7 @@ function review(path, draft) {
       goal: goal?.value,
       notes: notes?.value,
       target: target?.value,
+      recommendation: draft?.recommendation,
     };
     $("#send").disabled = true;
     if (goal) goal.disabled = true;
@@ -679,21 +704,12 @@ function review(path, draft) {
       const result = await ask(config, instruction, data, controller.signal);
       if (!modal.open || controller !== request) return;
       if (job) {
-        open(
-          "Position analysis",
-          '<div class="answer"></div><button id="tailor" class="ai">Tailor summary</button>',
-        );
-        $(".answer").textContent = result;
-        $("#tailor").onclick = () => {
-          if (!r.summary.trim()) {
-            modal.close();
-            go("summary");
-            return;
-          }
-          review("summary");
-          $("#goal").value = "tailor";
-          $("#goal").onchange();
-        };
+        r.review = parseReview(result, r);
+        showReview();
+        save();
+        modal.close();
+        $("#results").focus();
+        $("#results").scrollIntoView({ block: "start" });
       } else {
         open(
           "Review suggestion",
@@ -856,16 +872,12 @@ function showDraft(state) {
       ${file && /\.pdf$/i.test(file.name) && !force ? '<button id="ocr">Retry with OCR</button>' : ""}
     </div>
     <div id="draft"></div>
-    <p>Confirming replaces this browser’s saved résumé and original scores. Your template and job description stay the same.</p>
+    <p>Confirming replaces this browser’s saved résumé and original scores and clears its job review. Your template and job description stay the same.</p>
     <div class="actions"><button id="confirmImport" class="primary">Replace résumé</button><button id="cancelImport">Cancel</button></div>`,
   );
   function estimate() {
-    const { ats, match } = scores(draft);
-    $("#estimate").textContent =
-      "Estimated ATS readiness " +
-      ats +
-      "/100" +
-      (match === null ? "" : " · Job match " + match + "%");
+    const { ats } = scores(draft);
+    $("#estimate").textContent = "Estimated ATS readiness " + ats + "/100";
   }
   function draw() {
     $("#draft").innerHTML = Object.entries(groups)
@@ -935,7 +947,6 @@ function showDraft(state) {
   $("#confirmImport").onclick = () => {
     const { posting, template, name, ...content } = draft;
     r = { ...draft, original: structuredClone(content) };
-    matched = false;
     $("#results").replaceChildren();
     render();
     save();

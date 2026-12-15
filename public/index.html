@@ -63,23 +63,22 @@
           <div id="job" hidden>
             <h2>Match a position</h2>
             <p>
-              Paste the job posting to compare its key terms with your resume.
-              Check each requirement before adding it.
+              Compare the posting with your résumé. Review the evidence and
+              choose which suggestions to act on.
             </p>
             <label
               >Job description<textarea
                 id="posting"
-                rows="8"
+                rows="5"
                 placeholder="Paste responsibilities, requirements and qualifications…"
               ></textarea>
             </label>
             <div class="actions">
-              <button id="match" class="primary">Analyze position</button
-              ><button class="ai" id="aiMatch">
+              <button class="ai" id="aiMatch">
                 <i data-i="sparkles"></i>AI review
               </button>
             </div>
-            <div id="results" aria-live="polite"></div>
+            <div id="results" tabindex="-1"></div>
           </div>
           <div id="ats" hidden></div>
         </div>

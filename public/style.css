@@ -333,21 +333,62 @@ p {
   line-height: 1.6;
   margin: 10px 0 20px;
 }
-.actions,
-.tags {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 16px 0;
 }
-.tags span {
-  background: #fff3d1;
-  padding: 4px 10px;
-  border-radius: 5px;
+#results {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
-.good span {
-  background: #dcfce7;
-  color: #166534;
+#results summary {
+  font-size: 16px;
+  min-height: 58px;
+}
+#results ul {
+  padding-left: 20px;
+  margin: 0 0 18px;
+}
+#results li + li {
+  margin-top: 8px;
+}
+#results small {
+  color: var(--muted);
+}
+#results .plain {
+  white-space: pre-wrap;
+}
+#stale:empty {
+  display: none;
+}
+#stale {
+  background: #fff5db;
+  color: #794706;
+  border-radius: 8px;
+  padding: 12px;
+}
+#progress {
+  color: var(--violet);
+  font-size: 13px;
+}
+.suggestion {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.suggestion b {
+  text-transform: capitalize;
+}
+.suggestion .actions {
+  gap: 6px;
+  margin: 0;
+}
+.suggestion button {
+  font-size: 13px;
+  padding: 8px;
 }
 .audit {
   width: 100%;
@@ -572,8 +613,7 @@ dialog h2 {
 dialog p {
   font-size: 13px;
 }
-pre,
-.answer {
+pre {
   font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -585,9 +625,6 @@ pre {
   max-height: 200px;
   overflow: auto;
   font-size: 13px;
-}
-.answer {
-  margin-bottom: 18px;
 }
 #toast,
 #mobile {
@@ -876,7 +913,6 @@ pre {
   justify-content: space-between;
   margin-top: 4px;
 }
-.changes,
 #estimate {
   background: var(--soft);
   padding: 12px;

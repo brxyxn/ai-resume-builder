@@ -11,7 +11,15 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 - The first visit shows a fictional example. Click the document title to rename it or start fresh. Starting over erases the current resume and job posting.
 - One resume and job posting are stored per browser profile and origin, in local storage. There is no sign-in, cloud sync, or user separation on shared browser profiles. Clearing site data removes your work.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
-- Job match compares up to 25 frequent terms, primarily for English postings. ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. Neither predicts hiring decisions. Include only skills and results you can substantiate.
+- ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
+
+## Job match
+
+Paste the posting in **Job match**, choose **AI review**, check the outgoing data and select **Send and review**. The left panel shows the role, requirements, supporting experience, potential gaps and ATS wording. A gap means the model could not find evidence. Check its interpretation against the posting. A first review returned as prose is readable without interactive cards.
+
+Open **Recommended improvements** to edit the relevant section, tailor existing writing or draft a responsibility from your notes. Tailoring from a card also sends its recommendation. Review each proposed change before accepting it. Mark items resolved or dismiss them when appropriate. Restore either to reopen it.
+
+The latest review and progress stay in this browser, including after disconnecting. Changes to the reviewed fields flag outdated results. Changing the posting pauses card rewrites until you restore the posting or run a fresh review. A successful structured review replaces the previous one and resets progress. Clear it manually with **Clear review**. Starting over or confirming a replacement import also clears it.
 
 ## Import and compare
 
@@ -19,7 +27,7 @@ Use **Import résumé** or drop a PDF or DOCX on that button. You can also paste
 
 Review the extracted text against the fields before replacing your saved résumé. Parsing targets English headings and simple layouts. Tables, columns, unusual job ordering or unsupported sections may need manual corrections. Only mapped fields are saved. Optional AI extraction sends the entire displayed text, including contact information, to the selected provider after confirmation.
 
-The confirmed fields become a local baseline alongside the editable copy. Both versions use the same current job posting. Score changes are in points. Starting over clears both versions. The original file and raw extraction are never stored by Folio.
+The confirmed fields become a local baseline alongside the editable copy. The posting has no effect on either ATS score. Score changes are in points. Starting over clears both versions. The original file and raw extraction are never stored by Folio.
 
 ## Optional AI
 

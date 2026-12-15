@@ -1,23 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  compare,
-  blank,
-  example,
-  professional,
-  checks,
-} from "../public/resume.js";
+import { blank, example, professional, checks } from "../public/resume.js";
 import { ask, localURL } from "../public/ai.js";
 
-test("keyword comparison distinguishes tools and repeated words", () => {
-  const result = compare({
-    ...blank(),
-    skills: "C++, Figma, SQL",
-    posting: "C# C++ Figma Figma PostgreSQL React",
-  });
-  assert.deepEqual(result.found, ["figma", "c++"]);
-  assert.deepEqual(result.missing, ["c#", "postgresql", "react"]);
-});
 test("contact fields are omitted from the AI job review", () => {
   const data = JSON.stringify(professional(example));
   for (const field of ["email", "phone", "website", "full"])
@@ -64,7 +49,6 @@ test("error does not expose credentials or provider response", async (t) => {
 
 import { parseResume, modelResume } from "../public/import.js";
 import { scores } from "../public/resume.js";
-import { keywordChanges } from "../public/dashboard.js";
 
 test("extracts multiple roles, education and contact details", () => {
   const r = parseResume(`Jordan Reed
@@ -112,21 +96,6 @@ test("model cannot set template, add invented skills, or inject a baseline", () 
   assert.equal(parsed.template, "Classic");
   assert.equal(parsed.original, undefined);
   assert.throws(() => modelResume("{}", "resume"));
-});
-
-test("both versions follow a new posting and report keyword gains and losses", () => {
-  const r = {
-    ...blank(),
-    original: { ...blank(), skills: "SQL" },
-    skills: "Python",
-    posting: "SQL Python",
-  };
-  assert.match(keywordChanges(r), /New matches · python/);
-  assert.match(keywordChanges(r), /Lost matches · sql/);
-  r.posting = "SQL";
-  assert.match(keywordChanges(r), /Original 100% → Current 0%/);
-  r.posting = "";
-  assert.equal(scores(r).match, null);
 });
 
 test("local base URLs and Ollama routes use OpenAI-compatible chat", () => {

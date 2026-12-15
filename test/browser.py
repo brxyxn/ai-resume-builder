@@ -27,8 +27,16 @@ with sync_playwright() as p:
     t.fill(
         "#posting", "React, Figma and TypeScript. Strong user research skills required."
     )
-    t.click("#match")
-    assert "typescript" in t.inner_text(".tags") and "figma" in t.inner_text(".good")
+    assert not t.locator("#match").count()
+    job_response = json.dumps({
+        "overview": "Product designer <img src=x>",
+        "required": ["React"], "preferred": [], "evidence": ["Figma"],
+        "gaps": ["TypeScript not shown"], "terminology": ["Research"],
+        "recommendations": [
+            {"text": "Describe research", "section": "experience", "index": 1},
+            {"text": "Clarify tools", "section": "skills"}
+        ]
+    })
     t.click("[data-tab=ats]")
     t.click("[data-go=experience]")
     t.click("[data-add=experience]")
@@ -58,7 +66,7 @@ with sync_playwright() as p:
         requests.append((req.url, req.headers, req.post_data))
         route.fulfill(
             json={
-                "choices": [{"message": {"content": "Clearer version"}}],
+                "choices": [{"message": {"content": job_response if "resume" in json.loads(req.post_data_json["messages"][-1]["content"]) else "Clearer version"}}],
                 "content": [{"type": "text", "text": "Claude review"}],
             }
         )
@@ -132,11 +140,33 @@ with sync_playwright() as p:
     t.click("[data-tab=job]")
     t.click("#aiMatch")
     t.click("#send")
-    t.wait_for_selector("#tailor")
+    t.wait_for_selector("#job #progress")
+    assert not t.is_visible("#modal") and t.is_visible("#pages")
+    assert "Product designer <img" in t.inner_text("#results")
+    assert not t.locator("#results img").count()
+    assert "Describe research" not in t.inner_text("#pages")
     assert "Jordan Reed" not in requests[-1][-1] and "TypeScript" in requests[-1][-1]
-    t.click("#tailor")
+    t.click('[data-action=tailor]')
+    assert t.input_value("#goal") == "tailor"
+    t.click("#send")
+    t.wait_for_selector("#apply")
+    assert "Describe research" in requests[-1][-1]
+    t.click("#reject")
+    t.click('[data-action=add]')
+    assert t.input_value("#goal") == "add" and t.is_visible("#notes")
     t.click("#close")
-    t.click("[data-tab=edit]")
+    t.click('[data-index="0"] [data-action=resolved]')
+    t.click('[data-index="1"] [data-action=dismissed]')
+    assert "0 of 2" in t.inner_text("#progress")
+    job_response = '{"overview":'
+    t.click("#aiMatch")
+    t.click("#send")
+    t.wait_for_selector("#message:text('Incomplete')")
+    assert "Describe research" not in requests[-1][-1]
+    t.click("#close")
+    t.click('[data-index="1"] [data-action=open]')
+    t.click('[data-index="1"] [data-action=edit]')
+    assert t.evaluate("document.activeElement.id") == "skills"
     t.click("#section-experience summary")
     field = '[data-path="experience.1.description"]'
     original = t.input_value(field)
@@ -191,6 +221,18 @@ with sync_playwright() as p:
             t.click("#mobile")
             assert t.is_visible("#pages")
             t.click("#mobile")
+    t.reload()
+    t.click("[data-tab=job]")
+    assert "1 of 2" in t.inner_text("#progress") and "Resolved" in t.inner_text("#results")
+    assert "Résumé changed" in t.inner_text("#stale")
+    assert t.eval_on_selector("#results","e => e.scrollWidth <= e.clientWidth")
+    t.fill("#posting","Different role")
+    assert "Previous posting" in t.inner_text("#stale")
+    t.click('[data-index="0"] [data-action=open]')
+    assert t.is_disabled("[data-action=tailor]")
+    t.click("[data-action=clear]")
+    assert not t.inner_text("#results")
+    t.click("[data-tab=edit]")
     t.click("#new")
     assert t.input_value("[data-path=full]") == ""
     t.reload()
@@ -235,9 +277,9 @@ with sync_playwright() as p:
     t.fill("#skills", "Python, SQL, Rust")
     t.reload()
     assert "Original 86/100" in t.inner_text("#scores")
-    assert "+50 pts" in t.inner_text("#scores")
+    assert "+14 pts" in t.inner_text("#scores")
     t.click("[data-tab=job]")
-    assert "New matches · rust" in t.inner_text("#results")
+    assert not t.inner_text("#results")
     t.click("[data-tab=edit]")
     t.click("#import")
     t.set_input_files("#file", {"name":"bad.docx","mimeType":"application/octet-stream","buffer":b"bad"})
@@ -255,7 +297,7 @@ with sync_playwright() as p:
     t.click("#back")
     assert t.input_value("#draft-skills") == "Python"
     t.click("#cancelImport")
-    assert "+50 pts" in t.inner_text("#scores")
+    assert "+14 pts" in t.inner_text("#scores")
     t.click("#new")
     assert "Original" not in t.inner_text("#scores")
     assert not errors, errors

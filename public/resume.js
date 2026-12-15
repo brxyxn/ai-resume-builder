@@ -127,68 +127,13 @@ export function checks(r) {
     ],
   ];
 }
-const stop = new Set(
-  "the and for this that with you your are our will all have can from into their has who work working role team teams company about position experience years year must able looking candidate strong skills using including required ability requirements qualifications responsibilities such what how join more well new great job any other across also should may like need build based ideal preferred knowledge understanding help make part through good plus proven minimum excellent within".split(
-    " ",
-  ),
-);
-const tokens = (s) =>
-  s.toLowerCase().match(/[a-z0-9]+(?:[.-][a-z0-9]+)*(?:\+\+|#)?/g) || [];
-export function compare(r) {
-  const counts = new Map();
-  for (const t of tokens(r.posting)) {
-    if (
-      (t.length < 3 &&
-        ![
-          "go",
-          "ai",
-          "ux",
-          "ui",
-          "qa",
-          "bi",
-          "ml",
-          "js",
-          "c",
-          "c#",
-          "r",
-        ].includes(t)) ||
-      stop.has(t) ||
-      /^\d+$/.test(t)
-    )
-      continue;
-    counts.set(t, (counts.get(t) || 0) + 1);
-  }
-  const terms = [...counts.keys()]
-    .sort((a, b) => counts.get(b) - counts.get(a))
-    .slice(0, 25);
-  const words = new Set(
-    tokens(
-      [
-        r.title,
-        r.summary,
-        r.skills,
-        ...[...r.experience, ...r.education].flatMap(Object.values),
-      ].join(" "),
-    ),
-  );
-  return {
-    found: terms.filter((t) => words.has(t)),
-    missing: terms.filter((t) => !words.has(t)),
-  };
-}
-
 // The layout check describes Folio's templates, not the uploaded document.
-export function scores(resume, posting = resume.posting ?? "") {
+export function scores(resume) {
   const items = checks(resume).filter(([label]) => label !== "Readable layout");
-  const { found, missing } = compare({ ...resume, posting });
-  const total = found.length + missing.length;
   return {
     items,
     ats: Math.round(
       (100 * items.filter(([, pass]) => pass).length) / items.length,
     ),
-    match: total ? Math.round((100 * found.length) / total) : null,
-    found,
-    missing,
   };
 }
