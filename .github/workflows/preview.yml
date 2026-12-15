@@ -1,0 +1,53 @@
+name: Validate and deploy preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  preview:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && vars.AWS_PREVIEW_ROLE_ARN != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: amplify-preview
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_AMPLIFY_TELEMETRY: '0'
+      AWS_PAGER: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified Amplify Gen 3 CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.7.zip -o aws.zip
+          echo '392c068dbe744158b8d78b799d45ce2cab314718a59c52ca87f1a023351260c7  aws.zip' | sha256sum -c -
+          unzip -q aws.zip
+          ./aws/install -i "$RUNNER_TEMP/aws-cli" -b "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Reject superseded runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: preview-${{ github.run_id }}
+      - name: Publish and verify the tested revision
+        run: |
+          url=$(aws amplifygen3 deploy --app ai-resume-builder --env preview --prebuilt public --query DomainName --output text)
+          for file in index.html app.js style.css resume.js preview.js ai.js; do
+            curl -fsS --retry 4 "$url/$file" | cmp "public/$file" -
+          done
+          echo "Verified [Amplify preview]($url) for $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

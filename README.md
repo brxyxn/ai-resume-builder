@@ -32,3 +32,16 @@ aws amplifygen3 deploy --prebuilt public --env preview
 ```
 
 Only public/ should be served. No credentials belong in that directory. The local fonts are Inter and Source Serif 4, and the interface icons are Lucide. Licenses are included under public/assets.
+
+## GitHub Actions
+
+Pull requests run CI with read-only repository access. Pushes to main and manual runs of **Validate and deploy preview** run the same checks on the exact commit before deployment. Only main can publish. Deployment jobs run one at a time, reject outdated commits and compare the deployed HTML, CSS and JavaScript with the checkout. The run summary links to the verified preview. Production is excluded.
+
+Run the browser checks locally with Chrome or Chromium installed. In a Python virtual environment run `python -m pip install playwright==1.62.0` and `python test/browser.py`. AI calls use simulated responses and require no keys.
+
+### Enable preview delivery
+
+1. In the Amplify AWS account, check IAM → Identity providers for `https://token.actions.githubusercontent.com`. Add it as an OpenID Connect provider if missing, with audience `sts.amazonaws.com`.
+2. Replace `ACCOUNT_ID` in both JSON templates under [deploy](deploy/) with your AWS account number when pasting into IAM. Create a role using [the custom trust policy](deploy/trust.json) and attach [the inline permissions policy](deploy/permissions.json). The trust policy assumes GitHub's standard branch subject. If your organization uses a customized OIDC subject, match its exact main branch subject. Restrict who can push to main and review workflow changes.
+3. In [Actions variables](https://github.com/xyxdotdev/ai-resume-builder/settings/variables/actions), create the repository variable `AWS_PREVIEW_ROLE_ARN` with the IAM role ARN. GitHub exchanges an OIDC token for short-lived AWS credentials. Never upload AWS access keys.
+4. From [Actions](https://github.com/xyxdotdev/ai-resume-builder/actions/workflows/preview.yml), run the workflow on main. Without the variable, CI runs and deployment is skipped. Once enabled, every successful main push can incur AWS charges. Remove the variable to pause delivery.
