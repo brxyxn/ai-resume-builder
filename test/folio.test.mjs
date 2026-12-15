@@ -128,3 +128,14 @@ test("both versions follow a new posting and report keyword gains and losses", (
   r.posting = "";
   assert.equal(scores(r).match, null);
 });
+
+test("local base URLs and Ollama routes use OpenAI-compatible chat", () => {
+  for (const suffix of ["", "/", "/v1", "/v1/", "/api/chat", "/api/generate"]) {
+    assert.equal(
+      localURL("http://127.0.0.1:11434" + suffix),
+      "http://127.0.0.1:11434/v1/chat/completions",
+    );
+  }
+  assert.throws(() => localURL("http://localhost:11434/?key=secret"));
+  assert.throws(() => localURL("http://user:pass@localhost:11434"));
+});

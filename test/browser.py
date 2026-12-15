@@ -1,7 +1,8 @@
 """Run against the static site with all AI responses mocked."""
 
+import json
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from shutil import which
 from threading import Thread
 
@@ -167,5 +168,62 @@ with sync_playwright() as p:
     assert "+50 pts" in t.inner_text("#scores")
     t.click("#new")
     assert "Original" not in t.inner_text("#scores")
+    assert not errors, errors
+    # A second port exercises real browser preflights without a model or API key.
+    origin = f"http://127.0.0.1:{server.server_port}"
+    calls = []
+
+    class LocalModel(BaseHTTPRequestHandler):
+        allowed = False
+
+        def reply(self, data):
+            self.send_response(200)
+            if self.allowed:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST")
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(data).encode())
+
+        def do_OPTIONS(self):
+            calls.append(("OPTIONS", self.path))
+            self.reply({})
+
+        def do_GET(self):
+            calls.append(("GET", self.path))
+            self.reply({"data": [{"id": "example:latest"}]})
+
+        def do_POST(self):
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            calls.append(("POST", self.path, payload["model"]))
+            self.reply({"choices": [{"message": {"content": "Local rewrite"}}]})
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), LocalModel) as local:
+        Thread(target=local.serve_forever, daemon=True).start()
+        t = b.new_page()
+        t.on("pageerror", lambda e: errors.append(str(e)))
+        t.goto(origin)
+        t.fill("#summary", "A short summary.")
+        t.click("#settings")
+        t.select_option("#provider", "Local")
+        t.fill("#url", f"http://127.0.0.1:{local.server_port}")
+        t.click("#testLocal")
+        t.wait_for_selector("#localStatus:text('Cannot reach')")
+        assert origin in t.inner_text("#localStatus")
+        assert calls == [("OPTIONS", "/v1/models")]
+        LocalModel.allowed = True
+        t.click("#testLocal")
+        t.wait_for_selector("#installed")
+        assert calls[-1] == ("GET", "/v1/models")
+        assert all(call[0] != "POST" for call in calls)
+        t.select_option("#installed", "example:latest")
+        t.click("#connect")
+        t.click("[data-rewrite=summary]")
+        t.click("#send")
+        t.wait_for_selector("#apply")
+        assert t.input_value("#body textarea") == "Local rewrite"
+        assert calls[-1] == ("POST", "/v1/chat/completions", "example:latest")
+        local.shutdown()
     assert not errors, errors
     print("All checks passed")

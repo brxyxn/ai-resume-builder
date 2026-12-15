@@ -2,7 +2,7 @@ import { dashboard, keywordChanges } from "./dashboard.js";
 import { extract } from "./documents.js";
 import { parseResume, modelResume, schemas } from "./import.js";
 import { blank, example, professional, scores, compare } from "./resume.js";
-import { defaults, ask, localURL } from "./ai.js";
+import { defaults, ask, localURL, localModels } from "./ai.js";
 import { preview } from "./preview.js";
 const $ = (s) => document.querySelector(s);
 const all = (s) => document.querySelectorAll(s);
@@ -421,21 +421,112 @@ $("#settings").onclick = () => settings();
 function settings(after) {
   open(
     "AI settings",
-    '<p>Connect your own provider. Requests go directly from this tab to the chosen provider and may incur usage charges. Keys stay in memory until you disconnect or reload.</p><label>Provider<select id="provider"><option>OpenAI</option><option>Claude</option><option>Local</option></select></label><label id="urlLabel">OpenAI-compatible chat completions URL<input id="url"></label><label>Model ID<input id="model"></label><label><span id="keyLabel">API key</span><input id="secret" autocomplete="off" type="password"></label><p id="hint"></p><div class="actions"><button id="connect" class="primary">Use provider</button><button id="disconnect">Disconnect</button></div>',
+    '<p>Connect your own provider. Requests go directly from this tab to the chosen provider and may incur usage charges. Keys stay in memory until you disconnect or reload.</p><label>Provider<select id="provider"><option>OpenAI</option><option>Claude</option><option>Local</option></select></label><label id="urlLabel">OpenAI-compatible chat completions URL<input id="url"></label><label>Model ID<input id="model"></label><label><span id="keyLabel">API key</span><input id="secret" autocomplete="off" type="password"></label><div id="localTools" hidden>      <button class="outline" id="testLocal">Test connection</button>      <p id="localStatus" role="status"></p>      <label hidden id="available">Available models<select id="installed"></select></label>      <details id="setup"><summary>Set up Ollama</summary>      <p>Run Ollama on the computer where you opened Folio. Keep it bound to loopback. Allow local network access for this site if your browser asks.</p>      <p>Only allow a site you trust. Pages on that origin can call your local models. Add this origin to OLLAMA_ORIGINS and restart Ollama. Preserve existing trusted origins with commas.</p>      <pre id="origin"></pre>      <label>Ollama installation<select id="platform"><option>macOS app</option><option>Windows app</option><option>Linux systemd</option><option>Docker</option></select></label>      <p id="steps"></p><pre id="command"></pre>      <p>After restarting, test the connection and select an installed model. If none are listed, install a model in Ollama first.</p></details></div><p id="hint"></p><div class="actions"><button id="connect" class="primary">Use provider</button><button id="disconnect">Disconnect</button></div>',
   );
   const provider = $("#provider");
   provider.value = config?.provider || "OpenAI";
+  const tools = $("#localTools"),
+    status = $("#localStatus"),
+    test = $("#testLocal"),
+    installed = $("#installed");
+  const origin = location.origin;
+  $("#origin").textContent = origin;
+  const platform = $("#platform");
+  platform.selectedIndex = /Win/.test(navigator.platform)
+    ? 1
+    : /Linux/.test(navigator.platform)
+      ? 2
+      : 0;
+  platform.onchange = () => {
+    const [steps, command] = [
+      [
+        "Quit Ollama, run this in Terminal, then reopen the app.",
+        'launchctl setenv OLLAMA_ORIGINS "' + origin + '"',
+      ],
+      [
+        "Quit Ollama from the tray, run this in PowerShell, then reopen the app.",
+        'setx OLLAMA_ORIGINS "' + origin + '"',
+      ],
+      [
+        "Run sudo systemctl edit ollama.service and add the lines below. Save, then run sudo systemctl daemon-reload and sudo systemctl restart ollama.",
+        '[Service]\nEnvironment="OLLAMA_ORIGINS=' + origin + '"',
+      ],
+      [
+        "Set this variable in your Ollama container configuration and recreate the container. Publish port 11434 on 127.0.0.1 only.",
+        "OLLAMA_ORIGINS=" + origin,
+      ],
+    ][platform.selectedIndex];
+    $("#steps").textContent = steps;
+    $("#command").textContent = command;
+  };
+  platform.onchange();
+  let check;
+  function resetCheck() {
+    check?.abort();
+    check = null;
+    test.disabled = false;
+    $("#available").hidden = true;
+    installed.replaceChildren();
+    status.textContent = "Checks the model list without sending résumé data.";
+  }
+  $("#url").oninput = $("#secret").oninput = resetCheck;
+  installed.onchange = () => {
+    if (installed.value) $("#model").value = installed.value;
+  };
+  test.onclick = async () => {
+    resetCheck();
+    const controller = (check = request = new AbortController());
+    const timer = setTimeout(() => controller.abort(), 15000);
+    test.disabled = true;
+    status.textContent = "Checking local models…";
+    try {
+      const ids = await localModels(
+        $("#url").value.trim(),
+        $("#secret").value.trim(),
+        controller.signal,
+      );
+      if (check !== controller || !tools.isConnected) return;
+      status.textContent = ids.length
+        ? "Connected. Choose a model or enter its ID."
+        : "Connected, but the server listed no models. Install a model and try again.";
+      if (ids.length) {
+        const model = $("#model");
+        installed.add(new Option("Choose a model", ""));
+        for (const id of ids) installed.add(new Option(id, id));
+        const match =
+          ids.find((id) => id === model.value) ||
+          ids.find((id) => id === model.value + ":latest");
+        if (match) {
+          installed.value = match;
+          model.value = match;
+        } else if (model.value === defaults.Local.model) model.value = "";
+        $("#available").hidden = false;
+        $("#setup").open = false;
+      }
+    } catch (error) {
+      if (check !== controller || !tools.isConnected) return;
+      status.textContent = error.message;
+      $("#setup").open = true;
+    } finally {
+      clearTimeout(timer);
+      if (check === controller) test.disabled = false;
+    }
+  };
+  $("#model").oninput = () => {
+    installed.value = $("#model").value;
+  };
   function fill() {
+    resetCheck();
     const local = provider.value === "Local";
     const initial =
       provider.value === config?.provider ? config : defaults[provider.value];
-    $("#urlLabel").hidden = !local;
+    tools.hidden = $("#urlLabel").hidden = !local;
     $("#url").value = local ? initial.endpoint : "";
     $("#model").value = initial.model;
     $("#secret").value = initial.key || "";
     $("#keyLabel").textContent = "API key" + (local ? " (optional)" : "");
     $("#hint").textContent = local
-      ? "Run Ollama or LM Studio on this device. Allow this site’s origin in your server’s CORS settings."
+      ? "Ollama or LM Studio on this device. A server base URL or full chat completions URL works."
       : "Use only a personal, limited key on a trusted device. Your browser and its extensions can access it.";
   }
   provider.onchange = fill;
@@ -450,7 +541,10 @@ function settings(after) {
     const key = $("#secret").value.trim(),
       model = $("#model").value.trim();
     if (!model || (!key && provider.value !== "Local"))
-      return ($("#hint").textContent = "Enter the model ID and API key.");
+      return ($("#hint").textContent =
+        provider.value === "Local"
+          ? "Choose or enter a model ID."
+          : "Enter the model ID and API key.");
     try {
       const endpoint =
         provider.value === "Local"
