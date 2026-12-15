@@ -725,6 +725,7 @@ dependencies = [
 [package.optional-dependencies]
 editor = [
     { name = "openai" },
+    { name = "pydantic" },
 ]
 fetcher = [
     { name = "feedparser" },
@@ -757,6 +758,7 @@ requires-dist = [
     { name = "jinja2", marker = "extra == 'web'" },
     { name = "mangum", marker = "extra == 'web'" },
     { name = "openai", marker = "extra == 'editor'" },
+    { name = "pydantic", marker = "extra == 'editor'", specifier = ">=2" },
     { name = "pyjwt", extras = ["crypto"], marker = "extra == 'web'" },
     { name = "pyyaml", marker = "extra == 'fetcher'" },
     { name = "sentry-sdk" },

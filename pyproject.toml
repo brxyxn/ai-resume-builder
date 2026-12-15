@@ -6,7 +6,7 @@ dependencies = ["boto3", "sentry-sdk"]
 
 [project.optional-dependencies]
 fetcher = ["httpx", "pyyaml", "feedparser"]
-editor = ["openai"]
+editor = ["openai", "pydantic>=2"]
 web = ["fastapi", "mangum", "jinja2", "pyjwt[crypto]"]
 
 [dependency-groups]
