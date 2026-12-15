@@ -1,7 +1,7 @@
 {
   "name": "ai-resume-builder",
   "deploy": {
-    "install": "echo 'No dependencies to install'",
+    "install": "npm ci --ignore-scripts --omit=optional",
     "build": "sh scripts/build.sh",
     "output_directory": "dist"
   },

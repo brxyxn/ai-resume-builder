@@ -80,6 +80,10 @@ with sync_playwright() as p:
         assert t.input_value("#body textarea") == (
             "Claude review" if provider == "Claude" else "Clearer version"
         )
+        if provider == "OpenAI":
+            t.click("#again")
+            t.wait_for_selector("#apply")
+            assert len(requests) == 2
         t.click("#apply" if provider == "OpenAI" else "#reject")
         assert t.input_value("#summary") == "Clearer version"
         assert "test-secret" not in t.evaluate("JSON.stringify(localStorage)")
@@ -113,5 +117,55 @@ with sync_playwright() as p:
     assert t.input_value("[data-path=full]") == ""
     t.reload()
     assert t.input_value("[data-path=full]") == ""
+    assert not errors, errors
+    count = len(requests)
+    for filename in ["sample.pdf", "scan.pdf", "sample.docx"]:
+        t.click("#import")
+        t.set_input_files("#file", "test/fixtures/" + filename)
+        t.wait_for_selector("#draft", timeout=60000)
+        assert t.input_value("#draft [data-path=full]") == "Jordan Reed"
+        assert t.input_value("#draft-skills") == "Python, SQL"
+        assert "86/100" in t.inner_text("#estimate")
+        assert t.eval_on_selector("dialog", "e => e.scrollWidth <= e.clientWidth")
+        assert len(requests) == count
+        if filename != "sample.docx":
+            t.click("#cancelImport")
+            assert t.input_value("#edit [data-path=full]") == ""
+    t.fill("#draft [data-path=title]", "Developer")
+    t.click("#confirmImport")
+    assert t.input_value("#edit [data-path=title]") == "Developer"
+    t.click("#section-experience summary")
+    t.fill('[data-path="experience.0.description"]', "Built 3 internal tools")
+    assert "+14 pts" in t.inner_text("#scores")
+    t.click("#recommend")
+    assert "Improved" in t.inner_text("#ats")
+    t.click("[data-tab=job]")
+    t.fill("#posting", "Python Rust")
+    t.click("[data-tab=edit]")
+    t.click("#section-skills summary")
+    t.fill("#skills", "Python, SQL, Rust")
+    t.reload()
+    assert "Original 86/100" in t.inner_text("#scores")
+    assert "+50 pts" in t.inner_text("#scores")
+    t.click("[data-tab=job]")
+    assert "New matches · rust" in t.inner_text("#results")
+    t.click("[data-tab=edit]")
+    t.click("#import")
+    t.set_input_files("#file", {"name":"bad.docx","mimeType":"application/octet-stream","buffer":b"bad"})
+    t.wait_for_selector("#status:text('Cannot read')")
+    t.fill("#paste","Jordan Reed\nSkills: Python")
+    t.click("#parse")
+    t.click("#assist")
+    t.fill("#secret","test-secret")
+    t.click("#connect")
+    assert len(requests) == count
+    t.click("#sendImport")
+    t.wait_for_selector("#message:text('Invalid model response')")
+    t.click("#back")
+    assert t.input_value("#draft-skills") == "Python"
+    t.click("#cancelImport")
+    assert "+50 pts" in t.inner_text("#scores")
+    t.click("#new")
+    assert "Original" not in t.inner_text("#scores")
     assert not errors, errors
     print("All checks passed")

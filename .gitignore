@@ -4,3 +4,4 @@ amplify.local.json
 .env*
 node_modules/
 /dist/
+/public/vendor/

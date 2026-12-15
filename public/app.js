@@ -1,4 +1,7 @@
-import { blank, example, professional, checks, compare } from "./resume.js";
+import { dashboard, keywordChanges } from "./dashboard.js";
+import { extract } from "./documents.js";
+import { parseResume, modelResume, schemas } from "./import.js";
+import { blank, example, professional, scores, compare } from "./resume.js";
 import { defaults, ask, localURL } from "./ai.js";
 import { preview } from "./preview.js";
 const $ = (s) => document.querySelector(s);
@@ -46,6 +49,7 @@ function refresh() {
   document.title = r.name + " — Folio";
   $("#template").value = r.template;
   preview(r);
+  $("#scores").innerHTML = dashboard(r);
   if (matched) analyze();
 }
 function save() {
@@ -120,8 +124,8 @@ const groups = {
   ],
   skills: ["Skills", "shapes", { skills: "Skills, separated by commas" }],
 };
-function read(path) {
-  return path.split(".").reduce((v, k) => v[k], r);
+function read(path, source = r) {
+  return path.split(".").reduce((v, k) => v[k], source);
 }
 function write(path, value) {
   const parts = path.split("."),
@@ -129,15 +133,15 @@ function write(path, value) {
   parts.reduce((v, k) => v[k], r)[last] = value;
   save();
 }
-function fields(group, index) {
+function fields(group, index, source = r) {
   const prefix = index === undefined ? "" : group + "." + index + ".";
   const html = Object.entries(groups[group][2])
     .map(([id, label]) => {
       const path = prefix + id;
-      const value = escape(read(path));
+      const value = escape(read(path, source));
       if (["description", "summary", "skills"].includes(id)) {
         const ai =
-          id === "skills"
+          id === "skills" || source !== r
             ? ""
             : '<button class="ai" data-rewrite="' +
               path +
@@ -289,7 +293,12 @@ function tab(name) {
     $("#" + btn.dataset.tab).hidden = !active;
   }
   $("#content").scrollTop = 0;
+  $("#overview").hidden = name !== "edit";
   if (name === "ats") audit();
+  if (name === "job" && r.original && r.posting.trim()) {
+    matched = true;
+    analyze();
+  }
 }
 all("[data-tab]").forEach((btn) => (btn.onclick = () => tab(btn.dataset.tab)));
 function go(id) {
@@ -354,6 +363,13 @@ function analyze() {
       icon("arrow-right") +
       "</button>"
     : "<p>Enter a job description with specific skills or requirements.</p>";
+  const changes = keywordChanges(r);
+  if (changes) {
+    const p = document.createElement("p");
+    p.className = "changes";
+    p.textContent = changes;
+    $("#results").prepend(p);
+  }
   if (total) $("#skillsLink").onclick = () => go("skills");
 }
 $("#match").onclick = () => {
@@ -362,16 +378,21 @@ $("#match").onclick = () => {
 };
 $("#aiMatch").onclick = () => review("job");
 function audit() {
-  const list = checks(r);
+  const { items: list, ats } = scores(r);
+  const before = r.original && scores(r.original);
   $("#ats").innerHTML =
-    "<h2>ATS readiness</h2><p>These checks help make your resume easier to parse. Employers use different systems, so passing them cannot guarantee selection.</p><h3>" +
+    "<h2>ATS readiness · " +
+    ats +
+    "/100</h2><p>" +
+    (before ? "Original " + before.ats + "/100. " : "") +
+    "Seven equally weighted content checks. The original file layout is excluded. These checks help make your resume easier to parse. Employers use different systems, so passing them cannot guarantee selection.</p><h3>" +
     list.filter((x) => x[1]).length +
     " of " +
     list.length +
     " checks passed</h3>" +
     list
       .map(
-        ([label, pass, hint, id]) =>
+        ([label, pass, hint, id], i) =>
           '<button class="audit ' +
           (pass ? "pass" : "") +
           '" data-go="' +
@@ -381,7 +402,12 @@ function audit() {
           "<span>" +
           label +
           "<small>" +
-          (pass && label !== "Readable layout" ? "Passed" : hint) +
+          (before && before.items[i][1] !== pass
+            ? pass
+              ? "Improved · "
+              : "Needs attention again · "
+            : "") +
+          (pass ? "Passed" : hint) +
           "</small></span>" +
           icon("arrow-right") +
           "</button>",
@@ -465,7 +491,7 @@ function review(path) {
       "? Review it for personal information first.</p>" +
       (job
         ? ""
-        : '<label>Writing goal<select id="goal"><option>Fix grammar and clarity</option><option>Make more concise</option><option>Emphasize impact with action verbs</option><option>Tailor to job description</option></select></label>') +
+        : '<label>Writing goal<select id="goal"><option>Fix grammar, spelling and clarity</option><option>Make more concise and professional</option><option>Emphasize impact with action verbs</option><option>Tailor to job description using only supported keywords</option><option>Improve ATS readability with clear, standard terminology</option></select></label>') +
       '<pre></pre><p id="message" role="status"></p><button id="send" class="primary">' +
       icon("sparkles") +
       "Generate suggestion</button>",
@@ -482,7 +508,7 @@ function review(path) {
   }
   payload();
   if (!job) $("#goal").onchange = payload;
-  $("#send").onclick = async () => {
+  $("#send").onclick = async function () {
     if ("posting" in data && !r.posting.trim())
       return ($("#message").textContent =
         "Add a job description in Job match first.");
@@ -496,6 +522,7 @@ function review(path) {
         " Keep all names, dates and numbers unchanged.";
     const controller = (request = new AbortController());
     const timer = setTimeout(() => controller.abort(), 90000);
+    const goalIndex = job ? 0 : $("#goal").selectedIndex;
     $("#send").disabled = true;
     if (!job) $("#goal").disabled = true;
     $("#message").textContent = "Waiting for " + config.provider + "…";
@@ -521,7 +548,7 @@ function review(path) {
       } else {
         open(
           "Review suggestion",
-          '<b>Original</b><pre></pre><label>Suggested text<textarea rows="7"></textarea></label><p>Check every fact before applying.</p><div class="actions"><button class="primary" id="apply">Apply change</button><button id="reject">Discard</button></div>',
+          '<div class="comparison"><div><b>Original</b><pre></pre></div><label>Suggested text<textarea rows="9"></textarea></label></div><p>Verify every claim, qualification and number before accepting.</p><div class="actions"><button class="primary" id="apply">Accept</button><button id="reject">Reject</button><button id="again">Regenerate</button></div>',
         );
         $("pre").textContent = original;
         $("#body textarea").value = result;
@@ -532,6 +559,12 @@ function review(path) {
           render(opened());
           modal.close();
           toast("Suggestion applied");
+        };
+        $("#again").onclick = () => {
+          review(path);
+          $("#goal").selectedIndex = goalIndex;
+          $("#goal").onchange();
+          $("#send").click();
         };
         $("#reject").onclick = () => modal.close();
       }
@@ -551,3 +584,262 @@ render();
 tab("edit");
 save();
 document.fonts.ready.then(() => preview(r));
+
+$("#recommend").onclick = () => tab("ats");
+$("#scores").onclick = (e) => {
+  const view = e.target.closest("[data-view]")?.dataset.view;
+  if (view) tab(view);
+};
+
+function pickDocument() {
+  open(
+    "Import résumé",
+    `
+    <p>Read a PDF or DOCX on this device. Scanned pages use English OCR. Up to 10 MB and 20 PDF pages.</p>
+    <button class="drop" id="choose">${icon("file-plus-2")} Drop a file here or browse</button>
+    <input id="file" type="file" hidden accept=".pdf,.docx">
+    <label>Or paste résumé text<textarea id="paste" rows="5"></textarea></label>
+    <button id="parse" class="primary">Review text</button>
+    <p role="status" id="status"></p>`,
+  );
+  $("#choose").onclick = () => $("#file").click();
+  $("#file").onchange = (e) => loadFile(e.target.files[0]);
+  $("#parse").onclick = () => draftFrom($("#paste").value);
+  dropTarget($("#choose"));
+}
+function dropTarget(node) {
+  node.ondragover = (e) => {
+    e.preventDefault();
+    node.classList.add("over");
+  };
+  node.ondragleave = () => node.classList.remove("over");
+  node.ondrop = (e) => {
+    e.preventDefault();
+    node.classList.remove("over");
+    if (node.id === "import") pickDocument();
+    loadFile(e.dataTransfer.files[0]);
+  };
+}
+$("#import").onclick = pickDocument;
+dropTarget($("#import"));
+
+async function loadFile(file, force = false) {
+  if (!file) return;
+  request?.abort();
+  const controller = (request = new AbortController());
+  const status = $("#status");
+  status.textContent = "Reading document…";
+  $("#parse").disabled = true;
+  try {
+    const result = await extract(
+      file,
+      (msg) => (status.textContent = msg),
+      controller.signal,
+      force,
+    );
+    if (!controller.signal.aborted)
+      draftFrom(result.text, file, result.ocr, force);
+  } catch (error) {
+    if (!controller.signal.aborted)
+      status.textContent = /^(Use a PDF|Choose a|Document reader)/.test(
+        error.message,
+      )
+        ? error.message
+        : "Cannot read this document. Check for damage or password protection, or paste the text.";
+  } finally {
+    if (!controller.signal.aborted && $("#parse")) {
+      $("#parse").disabled = false;
+      $("#file").value = "";
+    }
+  }
+}
+
+function draftFrom(text, file, ocr, force) {
+  text = text.trim();
+  if (!text || text.length > 60000) {
+    $("#status").textContent =
+      "Use a document with readable text up to 60,000 characters, or paste a shorter version.";
+    return;
+  }
+  const draft = parseResume(text);
+  if (draft.experience.length + draft.education.length > 100) {
+    $("#status").textContent =
+      "Too many entries detected. Paste a shorter version to review.";
+    return;
+  }
+  draft.posting = r.posting;
+  draft.template = r.template;
+  draft.name =
+    file?.name.replace(/\.[^.]+$/, "").slice(0, 70) ||
+    draft.full ||
+    "Imported résumé";
+  showDraft({ draft, text, file, ocr, force });
+}
+
+function showDraft(state) {
+  const { draft, text, file, ocr, force } = state;
+  open(
+    "Review import",
+    `
+    <p>${ocr ? "English OCR used. Check names and numbers carefully. " : ""}Verify all fields, especially employer, role and dates. Amber highlights empty fields and fields that need extra review. Only the fields below will be saved.</p>
+    <div id="estimate"></div>
+    <details id="source"><summary>Extracted text</summary><pre>${escape(text)}</pre></details>
+    <div class="actions">
+      <button id="assist" class="ai">${icon("sparkles")} Extract with AI</button>
+      ${file && /\.pdf$/i.test(file.name) && !force ? '<button id="ocr">Retry with OCR</button>' : ""}
+    </div>
+    <div id="draft"></div>
+    <p>Confirming replaces this browser’s saved résumé and original scores. Your template and job description stay the same.</p>
+    <div class="actions"><button id="confirmImport" class="primary">Replace résumé</button><button id="cancelImport">Cancel</button></div>`,
+  );
+  function estimate() {
+    const { ats, match } = scores(draft);
+    $("#estimate").textContent =
+      "Estimated ATS readiness " +
+      ats +
+      "/100" +
+      (match === null ? "" : " · Job match " + match + "%");
+  }
+  function draw() {
+    $("#draft").innerHTML = Object.entries(groups)
+      .map(
+        ([key, [label]]) =>
+          "<h3>" +
+          label +
+          "</h3>" +
+          (schemas[key]
+            ? draft[key]
+                .map(
+                  (_, i) =>
+                    fields(key, i, draft) +
+                    '<button data-delete="' +
+                    key +
+                    "." +
+                    i +
+                    '">Remove entry</button>',
+                )
+                .join("") +
+              '<button class="outline" data-more="' +
+              key +
+              '">Add ' +
+              (key === "experience" ? "position" : "education") +
+              "</button>"
+            : fields(key, undefined, draft)),
+      )
+      .join("");
+    all("#draft [data-path]").forEach((input) => {
+      if (ocr || /\.(company|role|degree|school)$/.test(input.dataset.path)) {
+        input.classList.add("verify");
+        input.title = "Verify against the extracted text";
+      }
+      if (input.tagName === "TEXTAREA")
+        input.placeholder = "Review or leave blank";
+      if (input.id) input.id = "draft-" + input.id;
+      input.setAttribute(
+        "aria-label",
+        input.getAttribute("aria-label") || input.placeholder,
+      );
+    });
+    all("#draft label[for]").forEach(
+      (label) => (label.htmlFor = "draft-" + label.htmlFor),
+    );
+    estimate();
+  }
+  draw();
+  $("#draft").oninput = (e) => {
+    const input = e.target;
+    input.classList.remove("verify");
+    const parts = input.dataset.path.split("."),
+      key = parts.pop();
+    parts.reduce((obj, k) => obj[k], draft)[key] = input.value;
+    estimate();
+  };
+  $("#draft").onclick = (e) => {
+    const { more, delete: remove } = e.target.dataset;
+    if (more) draft[more].push({ ...schemas[more] });
+    else if (remove) {
+      const [key, i] = remove.split(".");
+      draft[key].splice(i, 1);
+    } else return;
+    draw();
+  };
+  $("#cancelImport").onclick = () => modal.close();
+  $("#confirmImport").onclick = () => {
+    const { posting, template, name, ...content } = draft;
+    r = { ...draft, original: structuredClone(content) };
+    matched = false;
+    $("#results").replaceChildren();
+    render();
+    save();
+    tab("edit");
+    modal.close();
+    if ($("#saved").textContent !== "Save failed")
+      toast("Résumé imported. Original scores saved.");
+  };
+  if ($("#ocr"))
+    $("#ocr").onclick = () => {
+      pickDocument();
+      loadFile(file, true);
+    };
+  $("#assist").onclick = () => assist(state);
+}
+
+function assist(state) {
+  if (!config) return settings(() => assist(state));
+  open(
+    "Extract with AI",
+    `
+    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. A successful extraction replaces your review fields. Your saved résumé stays unchanged.</p>
+    <pre>${escape(state.text)}</pre>
+    <p id="message" role="status"></p>
+    <div class="actions"><button id="sendImport" class="primary">Send and extract</button><button id="back">Back to review</button></div>`,
+  );
+  $("#back").onclick = () => {
+    request?.abort();
+    showDraft(state);
+  };
+  $("#sendImport").onclick = async () => {
+    const controller = (request = new AbortController());
+    const timer = setTimeout(() => controller.abort(), 90000);
+    $("#sendImport").disabled = true;
+    $("#message").textContent = "Matching fields…";
+    try {
+      const output = await ask(
+        config,
+        "Return only valid JSON. Copy exact text without rewriting. Use empty strings or arrays for missing data. Put each achievement on a separate line in description. Use this shape: " +
+          JSON.stringify({
+            full: "",
+            title: "",
+            email: "",
+            phone: "",
+            location: "",
+            website: "",
+            summary: "",
+            skills: "",
+            experience: [schemas.experience],
+            education: [schemas.education],
+          }),
+        { text: state.text },
+        controller.signal,
+      );
+      if (controller.signal.aborted || request !== controller) return;
+      const { name, template, posting } = state.draft;
+      state.draft = {
+        ...modelResume(output, state.text),
+        name,
+        template,
+        posting,
+      };
+      showDraft(state);
+    } catch (err) {
+      if (!modal.open || request !== controller || !$("#sendImport")) return;
+      $("#message").textContent =
+        err instanceof SyntaxError
+          ? "Invalid model response. Try again or review the local extraction."
+          : err.message;
+      $("#sendImport").disabled = false;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}

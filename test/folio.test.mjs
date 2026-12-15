@@ -61,3 +61,70 @@ test("error does not expose credentials or provider response", async (t) => {
     (e) => e.message.includes("401") && !/private|dummy/.test(e.message),
   );
 });
+
+import { parseResume, modelResume } from "../public/import.js";
+import { scores } from "../public/resume.js";
+import { keywordChanges } from "../public/dashboard.js";
+
+test("extracts multiple roles, education and contact details", () => {
+  const r = parseResume(`Jordan Reed
+Software Engineer
+jordan@example.com | 415-555-0123 | Boston, MA
+Professional Summary
+Builds reliable applications.
+Work Experience
+Developer | Acme | Jan 2020 - Present
+• Delivered 3 apps
+Analyst
+Data Co
+2018 – 2019
+- Created reports
+Education
+BS Computer Science | State University | 2017
+Skills: Python | SQL`);
+  assert.equal(r.phone, "415-555-0123");
+  assert.equal(r.location, "Boston, MA");
+  assert.equal(r.experience.length, 2);
+  assert.equal(r.experience[0].description, "Delivered 3 apps");
+  assert.equal(r.experience[1].company, "Data Co");
+  assert.equal(r.education[0].school, "State University");
+  assert.equal(r.skills, "Python, SQL");
+  assert.equal(scores(r).ats, 100);
+  assert.equal(scores(blank()).ats, 0);
+});
+
+test("model cannot set template, add invented skills, or inject a baseline", () => {
+  const parsed = modelResume(
+    JSON.stringify({
+      full: "Jordan Reed",
+      skills: "C++",
+      title: "Pilot",
+      template: "invalid",
+      original: {},
+      experience: [{ company: "Acme", role: "Invented" }],
+    }),
+    "Jordan Reed works at Acme",
+  );
+  assert.equal(parsed.full, "Jordan Reed");
+  assert.equal(parsed.skills, "");
+  assert.equal(parsed.title, "");
+  assert.equal(parsed.experience[0].role, "");
+  assert.equal(parsed.template, "Classic");
+  assert.equal(parsed.original, undefined);
+  assert.throws(() => modelResume("{}", "resume"));
+});
+
+test("both versions follow a new posting and report keyword gains and losses", () => {
+  const r = {
+    ...blank(),
+    original: { ...blank(), skills: "SQL" },
+    skills: "Python",
+    posting: "SQL Python",
+  };
+  assert.match(keywordChanges(r), /New matches · python/);
+  assert.match(keywordChanges(r), /Lost matches · sql/);
+  r.posting = "SQL";
+  assert.match(keywordChanges(r), /Original 100% → Current 0%/);
+  r.posting = "";
+  assert.equal(scores(r).match, null);
+});

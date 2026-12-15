@@ -1,17 +1,25 @@
 # Folio — AI resume builder
 
-A static, local-first app using the Ghost design guidance in DESIGN.md. No build or backend is required.
+A static, local-first app using the Ghost design guidance in DESIGN.md. Document readers are bundled as static assets. No backend is required.
 
 ## Run
 
-From this folder run `python3 -m http.server 4173 --directory public`. Open http://localhost:4173. Use Node.js 24 to run `node --test`.
+With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vendor` to prepare local import assets. Then run `python3 -m http.server 4173 --directory public`. Open http://localhost:4173. Use Node.js 24 to run `node --test`.
 
 ## Write and review
 
 - The first visit shows a fictional example. Click the document title to rename it or start fresh. Starting over erases the current resume and job posting.
 - One resume and job posting are stored per browser profile and origin, in local storage. There is no sign-in, cloud sync, or user separation on shared browser profiles. Clearing site data removes your work.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
-- Job match compares up to 25 frequent terms, primarily for English postings. ATS check uses eight local heuristics. Neither predicts hiring decisions. Include only skills and results you can substantiate.
+- Job match compares up to 25 frequent terms, primarily for English postings. ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. Neither predicts hiring decisions. Include only skills and results you can substantiate.
+
+## Import and compare
+
+Use **Import résumé** or drop a PDF or DOCX on that button. You can also paste text. Files are limited to 10 MB, 20 PDF pages and 60,000 extracted characters. PDF.js and Mammoth read the file locally. Tesseract runs English OCR on pages with little selectable text. Use **Retry with OCR** if a scan has a misleading text layer.
+
+Review the extracted text against the fields before replacing your saved résumé. Parsing targets English headings and simple layouts. Tables, columns, unusual job ordering or unsupported sections may need manual corrections. Only mapped fields are saved. Optional AI extraction sends the entire displayed text, including contact information, to the selected provider after confirmation.
+
+The confirmed fields become a local baseline alongside the editable copy. Both versions use the same current job posting. Score changes are in points. Starting over clears both versions. The original file and raw extraction are never stored by Folio.
 
 ## Optional AI
 
@@ -39,7 +47,7 @@ Only public/ should be served. No credentials belong in that directory. The loca
 
 To run browser tests locally, install Chrome or Chromium and run `python -m pip install playwright==1.62.0` in a Python virtual environment, then `python test/browser.py`. The tests simulate AI responses without API keys.
 
-Amplify Gen 3 handles deployments independently. [amplify.jsonc](amplify.jsonc) runs `sh scripts/build.sh` from the repository root to copy only `public/` into a fresh `dist/` directory. No package install is needed.
+Amplify Gen 3 handles deployments independently. [amplify.jsonc](amplify.jsonc) runs `sh scripts/build.sh` from the repository root to copy only `public/` into a fresh `dist/` directory. Amplify installs locked dependencies using npm ci before packaging.
 
 ### Connect GitHub for preview deployments
 

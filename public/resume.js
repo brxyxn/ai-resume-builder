@@ -176,3 +176,19 @@ export function compare(r) {
     missing: terms.filter((t) => !words.has(t)),
   };
 }
+
+// The layout check describes Folio's templates, not the uploaded document.
+export function scores(resume, posting = resume.posting ?? "") {
+  const items = checks(resume).filter(([label]) => label !== "Readable layout");
+  const { found, missing } = compare({ ...resume, posting });
+  const total = found.length + missing.length;
+  return {
+    items,
+    ats: Math.round(
+      (100 * items.filter(([, pass]) => pass).length) / items.length,
+    ),
+    match: total ? Math.round((100 * found.length) / total) : null,
+    found,
+    missing,
+  };
+}

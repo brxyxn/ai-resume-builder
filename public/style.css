@@ -789,3 +789,141 @@ pre {
   width: 900px;
   visibility: hidden;
 }
+
+#overview {
+  margin-top: 20px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+#import,
+.drop {
+  width: 100%;
+  border: 1px dashed #adb6c1;
+  padding: 12px;
+  white-space: normal;
+}
+.drop {
+  min-height: 110px;
+  margin: 16px 0;
+}
+.over,
+#import.over {
+  background: #f5f1ff;
+  border-color: var(--violet);
+}
+.metrics,
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  white-space: normal;
+  text-align: left;
+  background: var(--soft);
+  padding: 14px;
+  gap: 8px;
+  font-size: 13px;
+}
+.metric b {
+  letter-spacing: -0.4px;
+}
+.metric progress,
+.metric small {
+  grid-column: 1/-1;
+  width: 100%;
+  min-width: 0;
+}
+.metric progress {
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #dfe3ea;
+}
+.metric progress::-webkit-progress-bar {
+  background: #dfe3ea;
+}
+.metric progress::-webkit-progress-value {
+  background: var(--violet);
+}
+.metric progress::-moz-progress-bar {
+  background: var(--violet);
+}
+#overview small {
+  color: #586370;
+  font-size: 12px;
+  font-weight: 450;
+}
+.metric strong {
+  float: right;
+}
+.gain {
+  color: #11684f;
+}
+.loss {
+  color: #a63726;
+}
+#recommend {
+  font-size: 12px;
+  white-space: normal;
+}
+#overview .row {
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.changes,
+#estimate {
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+dialog:has(.comparison),
+dialog:has(#draft) {
+  width: min(760px, 94vw);
+}
+#draft .feedback {
+  display: none;
+}
+#draft .grid {
+  padding: 0;
+  row-gap: 0;
+}
+#draft .verify,
+#draft :placeholder-shown {
+  border-color: #c38726;
+  background: #fffbef;
+}
+#draft h3 {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+#source summary {
+  font-size: 15px;
+  min-height: 48px;
+}
+.comparison pre {
+  margin: 6px 0;
+  max-height: 320px;
+}
+@media (max-width: 540px) {
+  .comparison,
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .metric {
+    padding: 10px;
+    gap: 5px;
+  }
+  dialog {
+    padding: 16px;
+  }
+}

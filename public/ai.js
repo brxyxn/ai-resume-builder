@@ -45,7 +45,7 @@ export async function ask(config, instruction, data, signal) {
     instruction;
   const messages = [{ role: "user", content: JSON.stringify(data) }];
   const body = { model, messages };
-  if (claude) Object.assign(body, { system, max_tokens: 1400 });
+  if (claude) Object.assign(body, { system, max_tokens: 4096 });
   else messages.unshift({ role: "system", content: system });
   let res;
   try {

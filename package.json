@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "mammoth": "1.13.1",
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.1.2"
+  },
+  "name": "folio",
+  "private": true,
+  "scripts": {
+    "vendor": "sh scripts/vendor.sh"
+  },
+  "type": "module"
+}

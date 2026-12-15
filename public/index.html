@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src https://api.openai.com https://api.anthropic.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.openai.com https://api.anthropic.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Folio — Resume builder</title>
     <link rel="icon" href="assets/folio.svg" />
@@ -48,6 +48,17 @@
           ><button data-tab="ats"><i data-i="scan-line"></i>ATS check</button>
         </nav>
         <div id="content">
+          <div id="overview">
+            <button class="outline" id="import">
+              <i data-i="file-plus-2"></i>Import résumé
+              <small>PDF or DOCX</small>
+            </button>
+            <div id="scores"></div>
+            <div class="row">
+              <small>Estimated scores</small
+              ><button id="recommend">View recommendations →</button>
+            </div>
+          </div>
           <div id="edit"></div>
           <div id="job" hidden>
             <h2>Match a position</h2>

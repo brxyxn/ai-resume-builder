@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts --omit=optional
       - name: Check modules and run unit tests
         run: |
           for file in public/*.js; do node --check "$file"; done
