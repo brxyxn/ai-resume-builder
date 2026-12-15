@@ -561,64 +561,112 @@ function settings(after) {
     }
   };
 }
-function review(path) {
+function review(path, draft) {
+  const position = path.startsWith("experience.");
   const job = path === "job";
   if (job && !r.posting.trim()) {
     toast("Paste a job description first.");
     return;
   }
-  if (!job && !read(path).trim()) {
+  if (!job && !position && !read(path).trim()) {
     toast("Add some text to improve first.");
     return;
   }
   if (!config) return settings(() => review(path));
   const original = job ? "" : read(path);
-  const data = job
-    ? { resume: professional(r), posting: r.posting }
-    : { text: original };
+  const addOnly = position && !original.trim();
+  const goals = addOnly
+    ? ""
+    : `
+    <option>Fix grammar, spelling and clarity</option>
+    <option>Make more concise and professional</option>
+    <option>Emphasize impact with action verbs</option>
+    <option value="tailor">Tailor to job description using only supported keywords</option>
+    <option>Improve ATS readability with clear, standard terminology</option>`;
   open(
     job ? "Review this position" : "Improve writing",
-    "<p>Send the text below to " +
-      escape(config.provider) +
-      " · " +
-      escape(config.model) +
-      "? Review it for personal information first.</p>" +
-      (job
+    `<p>Review the information below before sending it to ${escape(config.provider)} · ${escape(config.model)}.</p>
+    ${
+      job
         ? ""
-        : '<label>Writing goal<select id="goal"><option>Fix grammar, spelling and clarity</option><option>Make more concise and professional</option><option>Emphasize impact with action verbs</option><option>Tailor to job description using only supported keywords</option><option>Improve ATS readability with clear, standard terminology</option></select></label>') +
-      '<pre></pre><p id="message" role="status"></p><button id="send" class="primary">' +
-      icon("sparkles") +
-      "Generate suggestion</button>",
-  );
-  function payload() {
-    if (!job) {
-      if ($("#goal").selectedIndex === 3) data.posting = r.posting;
-      else delete data.posting;
+        : `<label>Writing goal<select id="goal">${goals}
+      ${position ? '<option value="add">Add a responsibility</option>' : ""}
+    </select></label>`
     }
-    $("pre").textContent = job
-      ? JSON.stringify(data, null, 2).replaceAll("\\n", "\n")
-      : original +
-        ("posting" in data ? "\n\nJob description\n" + r.posting : "");
+    ${
+      position
+        ? `<div id="responsibility" hidden>
+      <label>What did you do?<textarea id="notes" rows="4" placeholder="I took turns being on call, investigated alerts and handed off unresolved issues to the next shift."></textarea></label>
+      <label>Job description (optional)<textarea id="target" rows="4" placeholder="Paste the job description to tailor your bullet."></textarea></label>
+      <p>Only these two fields are sent. Edits here won’t change Job match.</p>
+    </div>`
+        : ""
+    }
+    <pre></pre><p id="message" role="status"></p>
+    <button id="send" class="primary">${icon("sparkles")}Generate suggestion</button>`,
+  );
+  const goal = $("#goal");
+  const notes = $("#notes");
+  const target = $("#target");
+  if (position) {
+    notes.value = draft?.notes ?? "";
+    target.value = draft?.target ?? r.posting;
   }
-  payload();
-  if (!job) $("#goal").onchange = payload;
+  if (draft) goal.value = draft.goal;
+  function payload() {
+    if (job) return { resume: professional(r), posting: r.posting };
+    if (goal.value === "add") {
+      const data = { responsibility: notes.value.trim() };
+      if (target.value.trim()) data.posting = target.value.trim();
+      return data;
+    }
+    return goal.value === "tailor"
+      ? { text: original, posting: r.posting }
+      : { text: original };
+  }
+  function showGoal() {
+    const adding = goal?.value === "add";
+    if (position) $("#responsibility").hidden = !adding;
+    $("#message").textContent = "";
+    $("pre").hidden = adding;
+    $("pre").textContent = job
+      ? JSON.stringify(payload(), null, 2).replaceAll("\\n", "\n")
+      : original +
+        (goal.value === "tailor" ? "\n\nJob description\n" + r.posting : "");
+  }
+  showGoal();
+  if (goal) goal.onchange = showGoal;
   $("#send").onclick = async function () {
-    if ("posting" in data && !r.posting.trim())
+    const data = payload();
+    const adding = goal?.value === "add";
+    if (adding && !data.responsibility) {
+      $("#message").textContent = "Describe your responsibility first.";
+      notes.focus();
+      return;
+    }
+    if ("posting" in data && !data.posting.trim())
       return ($("#message").textContent =
         "Add a job description in Job match first.");
     const instruction = job
       ? "Identify required vs preferred qualifications, matching evidence, missing skills and 3 concrete truthful improvements to this resume for the posting. Include ATS wording advice. No score. Under 250 words."
-      : $("#goal").value +
-        ". Return only the revised " +
-        (path === "summary"
-          ? "summary in one paragraph."
-          : "achievements, one per line without bullet markers.") +
-        " Keep all names, dates and numbers unchanged.";
+      : adding
+        ? "Turn the responsibility into one concise resume bullet starting with an action verb. Use only facts in the responsibility. Use the job posting only to prioritize relevant details and choose equivalent terminology. Never infer duties, tools, frequency, leadership or results from the posting. Return one line without a bullet marker or explanation."
+        : goal.selectedOptions[0].textContent.trim() +
+          ". Return only the revised " +
+          (path === "summary"
+            ? "summary in one paragraph."
+            : "achievements, one per line without bullet markers.") +
+          " Keep all names, dates and numbers unchanged.";
     const controller = (request = new AbortController());
     const timer = setTimeout(() => controller.abort(), 90000);
-    const goalIndex = job ? 0 : $("#goal").selectedIndex;
+    const inputs = {
+      goal: goal?.value,
+      notes: notes?.value,
+      target: target?.value,
+    };
     $("#send").disabled = true;
-    if (!job) $("#goal").disabled = true;
+    if (goal) goal.disabled = true;
+    if (adding) notes.disabled = target.disabled = true;
     $("#message").textContent = "Waiting for " + config.provider + "…";
     try {
       const result = await ask(config, instruction, data, controller.signal);
@@ -636,7 +684,7 @@ function review(path) {
             return;
           }
           review("summary");
-          $("#goal").selectedIndex = 3;
+          $("#goal").value = "tailor";
           $("#goal").onchange();
         };
       } else {
@@ -644,23 +692,40 @@ function review(path) {
           "Review suggestion",
           '<div class="comparison"><div><b>Original</b><pre></pre></div><label>Suggested text<textarea rows="9"></textarea></label></div><p>Verify every claim, qualification and number before accepting.</p><div class="actions"><button class="primary" id="apply">Accept</button><button id="reject">Reject</button><button id="again">Regenerate</button></div>',
         );
-        $("pre").textContent = original;
-        $("#body textarea").value = result;
+        $("pre").textContent = adding ? data.responsibility : original;
+        if (adding) {
+          $("#heading").textContent = "Review new responsibility";
+          $(".comparison b").textContent = "Your notes";
+          $("#apply").textContent = "Add to position";
+          $("#reject").textContent = "Edit notes";
+        }
+        $("#body textarea").value = adding
+          ? result
+              .trim()
+              .replace(/^(?:[-*•]|1[.)])\s+/, "")
+              .replace(/\s*\n\s*/g, " ")
+          : result;
         $("#apply").onclick = () => {
           const value = $("#body textarea").value.trim();
           if (!value) return;
-          write(path, value);
+          if (adding && value.includes("\n"))
+            return toast("Keep the new bullet on one line.");
+          write(
+            path,
+            adding && original.trim()
+              ? original.trimEnd() + "\n" + value
+              : value,
+          );
           render(opened());
           modal.close();
           toast("Suggestion applied");
         };
         $("#again").onclick = () => {
-          review(path);
-          $("#goal").selectedIndex = goalIndex;
-          $("#goal").onchange();
+          review(path, inputs);
           $("#send").click();
         };
-        $("#reject").onclick = () => modal.close();
+        $("#reject").onclick = () =>
+          adding ? review(path, inputs) : modal.close();
       }
     } catch (error) {
       if (!modal.open || request !== controller) return;
@@ -668,7 +733,8 @@ function review(path) {
         ? "Request timed out. Try again."
         : error.message;
       $("#send").disabled = false;
-      if (!job) $("#goal").disabled = false;
+      if (goal) goal.disabled = false;
+      if (adding) notes.disabled = target.disabled = false;
     } finally {
       clearTimeout(timer);
     }

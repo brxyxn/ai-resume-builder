@@ -100,6 +100,45 @@ with sync_playwright() as p:
     t.click("#close")
     t.click("[data-tab=edit]")
     t.click("#section-experience summary")
+    field = '[data-path="experience.1.description"]'
+    original = t.input_value(field)
+    t.click('[data-rewrite="experience.1.description"]')
+    t.select_option("#goal", "add")
+    assert "TypeScript" in t.input_value("#target")
+    count = len(requests)
+    t.click("#send")
+    assert len(requests) == count and "Describe" in t.inner_text("#message")
+    notes = "I took turns being on call"
+    t.fill("#notes", notes)
+    t.fill("#target", "Join the on-call rotation")
+    t.click("#send")
+    t.wait_for_selector("#apply")
+    payload = json.loads(requests[-1][-1])["messages"][-1]["content"]
+    assert json.loads(payload) == {
+        "responsibility": notes, "posting": "Join the on-call rotation"
+    }
+    assert t.input_value(field) == original
+    t.click("#reject")
+    assert t.input_value("#notes") == notes
+    t.click("#send")
+    t.click("#again")
+    t.wait_for_selector("#apply")
+    assert json.loads(requests[-1][-1])["messages"][-1]["content"] == payload
+    bullet = "Participated in an on-call rotation."
+    t.fill("#body textarea", bullet)
+    t.click("#apply")
+    assert t.input_value(field) == original.rstrip() + "\n" + bullet
+    assert bullet in t.inner_text("#pages") and "TypeScript" in t.input_value("#posting")
+    assert notes not in t.evaluate("JSON.stringify(localStorage)")
+    t.click("[data-add=experience]")
+    t.click('[data-rewrite="experience.3.description"]')
+    assert t.input_value("#goal") == "add"
+    t.fill("#notes", notes)
+    t.fill("#target", "")
+    t.click("#send")
+    t.click("#apply")
+    assert t.input_value('[data-path="experience.3.description"]') == "Clearer version"
+    t.click('[data-remove="experience.3"]')
     t.fill(
         '[data-path="experience.0.description"]',
         "\n".join("Completed milestone " + str(i) for i in range(70)),

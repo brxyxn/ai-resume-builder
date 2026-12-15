@@ -27,6 +27,8 @@ Choose AI settings and enter a model ID and your own OpenAI or Anthropic API key
 
 A provider is selected for the current tab only. Keys are held in memory, not intentionally persisted by the app. Browser extensions, scripts and developer tools may access them. Use a trusted device, limited keys and HTTPS or localhost. Do not embed shared keys. Direct browser calls require provider CORS support. Usage may cost money.
 
+To add a missing task, open **Work experience** and choose **Improve with AI → Add a responsibility** under the relevant position. Describe what you did in your own words. The optional job description starts with the text from Job match. You can edit or clear it for this request. Only your notes and the optional posting go to the model. Review the proposed bullet and choose **Add to position** to append it. Your rough notes are discarded when you close the dialog.
+
 Review the outgoing text before generating. Job reviews omit the dedicated name, email, website, phone and home location fields, but other fields can still contain personal data. Rewrites send the selected section, plus the posting only when tailoring. Check facts before applying any suggestion. Disconnect or reload to clear the key.
 
 ## Connecting to Ollama
