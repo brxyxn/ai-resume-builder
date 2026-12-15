@@ -62,52 +62,54 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 
 `<hash>` = first 32 hex chars of SHA-256 of the normalised link. Story `<id>` = 8 lowercase Crockford base32 chars, random. Day strings are Guatemala dates.
 
-- [ ] **Step 0:** Initialize Git on master if needed and commit the plan and spec. Ask the owner whether `xyxdotdev/simplifaid-news` on GitHub should be public or private, then `gh repo create xyxdotdev/simplifaid-news --<visibility> --source . --push`. Work on a branch per PR.
-- [ ] **Step 1:** Have `scripts/dynamo-local.sh` start DynamoDB Local on an ephemeral loopback port, print an export for `DYNAMODB_ENDPOINT` and support stop. Provide Make targets for test, lint, dynamo-up and dynamo-down.
-- [ ] **Step 2:** Write `test_create_table` checking string keys pk (HASH), sk (RANGE) and default 10/10 provisioned throughput.
-- [ ] **Step 3:** Run `eval "$(scripts/dynamo-local.sh)" && uv run pytest tests/test_schema.py` → FAIL.
-- [ ] **Step 4:** Implement a shared pytest `table` fixture with boto3 and dummy local credentials. Skip when the endpoint is unset. Create a uniquely named table and delete it during teardown.
-- [ ] **Step 5:** Run the test → PASS. Without `DYNAMODB_ENDPOINT` it reports SKIP.
-- [ ] **Step 6: Commit** `chore: scaffold repo and data model`.
+- [x] Initialize Git on master and commit the plan and spec.
+- [ ] Ask the owner whether `xyxdotdev/simplifaid-news` on GitHub should be public or private, then `gh repo create xyxdotdev/simplifaid-news --<visibility> --source . --push`. Work on a branch per PR.
+- [x] **Step 1:** Have `scripts/dynamo-local.sh` start DynamoDB Local on an ephemeral loopback port, print an export for `DYNAMODB_ENDPOINT` and support stop. Provide Make targets for test, lint, dynamo-up and dynamo-down.
+- [x] **Step 2:** Write `test_create_table` checking string keys pk (HASH), sk (RANGE) and default 10/10 provisioned throughput.
+- [x] **Step 3:** Run `eval "$(scripts/dynamo-local.sh)" && uv run pytest tests/test_schema.py` → FAIL.
+- [x] **Step 4:** Implement a shared pytest `table` fixture with boto3 and dummy local credentials. Skip when the endpoint is unset. Create a uniquely named table and delete it during teardown.
+- [x] **Step 5:** Run the test → PASS. Without `DYNAMODB_ENDPOINT` it reports SKIP.
+- [x] **Step 6: Commit** `chore: scaffold repo and data model`.
 
 ### Task 2: Feed list and feed checker (Python)
 
 **Files:**
 - Create `src/news/fetcher/feeds.yaml`, `src/news/fetcher/feeds.py`, `tests/test_feeds.py`, `scripts/check_feeds.py` and `scripts/test_check_feeds.py`.
 
-- [ ] **Step 1:** Test loading at least 15 HTTPS feeds. Reject duplicate URLs, empty sources, non-HTTPS URLs and categories outside AI lab, AI desk and Explainer.
-- [ ] **Step 2:** Run `uv run pytest tests/test_feeds.py` → FAIL.
-- [ ] **Step 3:** Implement `load() -> list[Feed]` and `validate(feeds) -> None` with importlib.resources and yaml.safe_load. Define a Feed dataclass with source, category, url and optional aliases. Package the YAML.
-- [ ] **Step 4:** Tests PASS.
-- [ ] **Step 5: Write `check_feeds.py`:** `check(feed: Feed, client: httpx.Client) -> Result` with `Result(url, ok: bool, status: int | None, items: int, newest: datetime | None, error: str | None)`; `main()` prints one line per feed and exits 1 if any feed is not ok; a feed whose newest item is > 30 days old is a warning (printed, exit unaffected). Test `test_check_marks_html_as_not_ok` and `test_check_counts_items` using `httpx.MockTransport`. Run `uv run pytest scripts/test_check_feeds.py` → PASS.
-- [ ] **Step 6: Fill `feeds.yaml`** from the spec's "Feeds (v1 proposal)" list. For each candidate run the checker; keep feeds that pass, find the real feed URL where the obvious one fails, drop ones with no feed (Meta AI, Anthropic if none). Add `aliases` where article links use another host (Substack newsletters, `blog.google`, etc.). Record dropped candidates and why in a comment at the top of the file. Run `uv run scripts/check_feeds.py` → exit 0.
-- [ ] **Step 7: Commit** `feat: AI feed list and feed checker`.
+- [x] **Step 1:** Test loading at least 15 HTTPS feeds. Reject duplicate URLs, empty sources, non-HTTPS URLs and categories outside AI lab, AI desk and Explainer.
+- [x] **Step 2:** Run `uv run pytest tests/test_feeds.py` → FAIL.
+- [x] **Step 3:** Implement `load() -> list[Feed]` and `validate(feeds) -> None` with importlib.resources and yaml.safe_load. Define a Feed dataclass with source, category, url and optional aliases. Package the YAML.
+- [x] **Step 4:** Tests PASS.
+- [x] **Step 5: Write `check_feeds.py`:** `check(feed: Feed, client: httpx.Client) -> Result` with `Result(url, ok: bool, status: int | None, items: int, newest: datetime | None, error: str | None)`; `main()` prints one line per feed and exits 1 if any feed is not ok; a feed whose newest item is > 30 days old is a warning (printed, exit unaffected). Test `test_check_marks_html_as_not_ok` and `test_check_counts_items` using `httpx.MockTransport`. Run `uv run pytest scripts/test_check_feeds.py` → PASS.
+- [x] **Step 6: Fill `feeds.yaml`** from the spec's "Feeds (v1 proposal)" list. For each candidate run the checker; keep feeds that pass, find the real feed URL where the obvious one fails, drop ones with no feed (Meta AI, Anthropic if none). Add `aliases` where article links use another host (Substack newsletters, `blog.google`, etc.). Record dropped candidates and why in a comment at the top of the file. Run `uv run scripts/check_feeds.py` → exit 0.
+- [x] **Step 7: Commit** `feat: AI feed list and feed checker`.
 
 ### Task 3: Article normalisation and outlet matching
 
 **Files:**
 - Create `src/news/fetcher/article.py` and `tests/test_article.py`.
 
-- [ ] **Step 1:** Write parametrized pytest cases for these functions.
+- [x] **Step 1:** Write parametrized pytest cases for these functions.
   - `normalize_link("https://www.Example.com/a/b/?utm=1#x")` returns `example.com/a/b`. Verify `link_hash` against the schema.
   - `Matcher(feeds).source_for(link)` matches exact hosts then parent domains including aliases, first feed wins. Strip www., feeds. and rss. prefixes. Match news.bbc.co.uk to bbc.co.uk and return None for an unrelated host.
   - `clean_snippet("<p>Hi&nbsp;&amp; <b>bye</b></p>", 300)` returns `Hi & bye`. Decode HTML entities, collapse whitespace and truncate to 300 characters.
   - `is_web_link` requires HTTP(S) and a host. Reject javascript: links.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Commit** `feat: link normalisation and outlet matching`.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
+- [x] **Step 5: Commit** `feat: link normalisation and outlet matching`.
 
 ### Task 4: Fetcher Lambda
 
 **Files:**
 - Create `src/news/store/articles.py`, `src/news/clock.py`, `src/news/fetcher/run.py`, `src/news/fetcher/handler.py`, `tests/test_articles.py` and `tests/test_fetcher.py`.
 
-- [ ] **Step 1:** Test `Store(table).put_article_if_new(article)` with DynamoDB Local. Transact a conditional dedupe marker and pending row together, both with 30-day TTL. Return False only on duplicate. Check `pending(limit=None)` paginates newest first and returns the article once. Share Article and FeedState dataclasses matching the schema, including pending key and feed URL.
-- [ ] **Step 2:** Test `run(client, store, feeds, now)` using httpx.MockTransport and a fake store. Cover good feeds alongside timeouts, HTML and 404s, duplicate links, foreign hosts, unsafe schemes, items older than seven days and missing dates (use fetch time). Assert ETag and Last-Modified handling, 304 success, preserved last success on error and accurate summary counts.
-- [ ] **Step 3:** Run pytest and confirm failures.
-- [ ] **Step 4:** Fetch up to eight feeds concurrently via ThreadPoolExecutor and HTTPX with a 15-second timeout and User-Agent `simplifAId-news/1.0 (+https://news.xyx.dev)`. Parse response bytes with feedparser. Serialize boto3 resource access on the main thread. Save feed health and validators after processing. Share `clock.day(timestamp)` for Guatemala dates.
-- [ ] **Step 5:** Confirm tests pass.
-- [ ] **Step 6:** Wire `news.fetcher.handler.handler(event, context)` to TABLE_NAME and SENTRY_DSN. Log summary counts with Python logging and flush Sentry before returning.
-- [ ] **Step 7: Commit** `feat: fetcher lambda`. Open **PR 1** (base `master`).
+- [x] **Step 1:** Test `Store(table).put_article_if_new(article)` with DynamoDB Local. Transact a conditional dedupe marker and pending row together, both with 30-day TTL. Return False only on duplicate. Check `pending(limit=None)` paginates newest first and returns the article once. Share Article and FeedState dataclasses matching the schema, including pending key and feed URL.
+- [x] **Step 2:** Test `run(client, store, feeds, now)` using httpx.MockTransport and a fake store. Cover good feeds alongside timeouts, HTML and 404s, duplicate links, foreign hosts, unsafe schemes, items older than seven days and missing dates (use fetch time). Assert ETag and Last-Modified handling, 304 success, preserved last success on error and accurate summary counts.
+- [x] **Step 3:** Run pytest and confirm failures.
+- [x] **Step 4:** Fetch up to eight feeds concurrently via ThreadPoolExecutor and HTTPX with a 15-second timeout and User-Agent `simplifAId-news/1.0 (+https://news.xyx.dev)`. Parse response bytes with feedparser. Serialize boto3 resource access on the main thread. Save feed health and validators after processing. Share `clock.day(timestamp)` for Guatemala dates.
+- [x] **Step 5:** Confirm tests pass.
+- [x] **Step 6:** Wire `news.fetcher.handler.handler(event, context)` to TABLE_NAME and SENTRY_DSN. Log summary counts with Python logging and flush Sentry before returning.
+- [x] **Step 7: Commit** `feat: fetcher lambda`.
+- [ ] Open **PR 1** (base `master`).
 
 ## PR 2 — Editor (Python)
 
