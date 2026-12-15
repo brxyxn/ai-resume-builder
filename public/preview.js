@@ -1,3 +1,4 @@
+import { current, orderFor, heading } from "./layouts.js";
 const pages = document.querySelector("#pages");
 const viewport = document.querySelector("#viewport");
 const scale = document.querySelector("#scale");
@@ -31,14 +32,38 @@ export function preview(r) {
   pages.style.zoom = 1;
   const hidden = !viewport.clientWidth;
   if (hidden) document.querySelector("#preview").classList.add("measuring");
-  pages.className = r.template.toLowerCase();
-  pages.replaceChildren();
+  drawPages(pages, r);
+  if (hidden) document.querySelector("#preview").classList.remove("measuring");
+  resize();
+}
+
+export function drawPages(root, r, thumbnail = false) {
+  const layout = current(r);
+  root.className = [
+    r.template.toLowerCase(),
+    layout.page ? "sample" : "",
+    layout.id,
+    layout.style,
+  ].join(" ");
+  root.replaceChildren();
   let page;
+  const join = (...v) => v.filter(Boolean).join("  •  ");
   function nextPage() {
     page = document.createElement("article");
-    pages.append(page);
+    root.append(page);
+    if (root.childElementCount > 1 && layout.page) {
+      const running = document.createElement("aside");
+      running.textContent = r.full;
+      page.append(running);
+    }
   }
   nextPage();
+  function fits(node) {
+    return (
+      node.getBoundingClientRect().bottom <=
+      page.getBoundingClientRect().bottom - (r.template === "Compact" ? 46 : 62)
+    );
+  }
   function add(tag, text, side) {
     if (!text && !side) return;
     const node = document.createElement(tag);
@@ -49,51 +74,113 @@ export function preview(r) {
       node.append(date);
     }
     page.append(node);
+    if (thumbnail || fits(node)) return;
+    let start = node;
+    // Keep a heading with its first line, but don't chain adjacent dated entries.
+    if (start.matches("li,p") && start.previousElementSibling?.matches("h4"))
+      start = start.previousElementSibling;
+    if (!start.matches("h3") && start.previousElementSibling?.matches("h3"))
+      start = start.previousElementSibling;
+    if (start.previousElementSibling?.matches("h2"))
+      start = start.previousElementSibling;
     if (
-      node.getBoundingClientRect().bottom >
-        page.getBoundingClientRect().bottom -
-          (r.template === "Compact" ? 46 : 62) &&
-      page.children.length > 1
+      start.previousElementSibling &&
+      !start.previousElementSibling.matches("aside") &&
+      !start.previousElementSibling.matches("hr:first-child,aside + hr")
     ) {
-      let start = node;
-      while (start.previousElementSibling?.matches("h2,h3,h4"))
-        start = start.previousElementSibling;
-      if (start !== page.firstElementChild) {
-        const tail = Array.from(page.children).slice(
-          Array.from(page.children).indexOf(start),
-        );
-        nextPage();
-        page.append(...tail);
+      const tail = Array.from(page.children).slice(
+        Array.from(page.children).indexOf(start),
+      );
+      nextPage();
+      page.append(...tail);
+    }
+    // Break oversized paragraphs and citations at a word boundary.
+    if (!fits(node) && !side && text.length > 1) {
+      let lo = 0,
+        hi = text.length;
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        node.textContent = text.slice(0, mid);
+        if (fits(node)) lo = mid;
+        else hi = mid;
       }
+      const space = text.lastIndexOf(" ", lo);
+      const cut = space > lo / 2 ? space : lo;
+      if (!cut) {
+        node.textContent = text;
+        return;
+      }
+      node.textContent = text.slice(0, cut);
+      nextPage();
+      add("p", text.slice(cut).trimStart());
     }
   }
-  const join = (...v) => v.filter(Boolean).join("  •  ");
-  add("h1", r.full);
-  add("div", r.title);
-  add("address", join(r.email, r.phone, r.location, r.website));
-  if (r.summary.trim()) {
-    add("h2", "Professional summary");
-    add("p", r.summary);
+  if (layout.style.includes("split")) {
+    const header = document.createElement("section");
+    header.className = "splitHead";
+    for (const [tag, text] of [
+      ["address", [r.location, r.website].filter(Boolean).join("\n")],
+      ["h1", r.full],
+      ["address", [r.email, r.phone].filter(Boolean).join("\n")],
+    ]) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      header.append(el);
+    }
+    if (r.title) {
+      const title = document.createElement("div");
+      title.textContent = r.title;
+      header.children[1].append(title);
+    }
+    if (header.textContent) page.append(header);
+  } else {
+    add("h1", r.full);
+    add("div", r.title);
+    add("address", join(r.email, r.phone, r.location, r.website));
   }
-  const jobs = r.experience.filter((x) => Object.values(x).some(Boolean));
-  if (jobs.length) add("h2", "Work experience");
-  for (const x of jobs) {
-    add("h3", x.role, x.dates);
-    add("h4", join(x.company, x.location));
-    for (const b of x.description.split("\n"))
-      add("li", b.replace(/^\s*[-•*]\s*/, "").trim());
-  }
-  const schools = r.education.filter((x) => Object.values(x).some(Boolean));
-  if (schools.length) add("h2", "Education");
-  for (const x of schools) {
-    add("h3", x.degree, x.dates);
-    add("p", x.school);
-  }
-  if (r.skills.trim()) {
-    add("h2", "Skills");
-    add("p", r.skills);
+  for (const key of orderFor(r)) {
+    const value = r.sections?.[key]?.body ?? r[key];
+    const entries = Array.isArray(value)
+      ? value.filter((x) => Object.values(x).some(Boolean))
+      : null;
+    if (entries ? !entries.length : !value?.trim()) continue;
+    if (layout.style.includes("rail"))
+      page.append(document.createElement("hr"));
+    add("h2", heading(r, key));
+    if (key === "experience") {
+      for (const x of entries) {
+        add("h3", layout.page ? x.company : x.role, x.dates);
+        add("h4", join(layout.page ? x.role : x.company, x.location));
+        for (const b of x.description.split("\n"))
+          add("li", b.replace(/^\s*[-•*]\s*/, "").trim());
+      }
+    } else if (key === "education") {
+      for (const x of entries) {
+        add("h3", layout.page ? x.school : x.degree, x.dates);
+        add("p", layout.page ? x.degree : x.school);
+      }
+    } else if (r.sections?.[key]) {
+      for (const line of value.split("\n")) {
+        const bullet = /^[-•*]\s+/.test(line);
+        const [title, ...date] = line.split(" | ");
+        if (bullet) add("li", line.slice(2));
+        else if (date.length) add("h3", title, date.join(" | "));
+        else add("p", line);
+      }
+    } else add("p", value);
   }
   if (!page.children.length) add("p", "Start typing to preview your resume.");
-  if (hidden) document.querySelector("#preview").classList.remove("measuring");
-  resize();
+  if (layout.page)
+    for (const [i, sheet] of [...root.children].entries()) {
+      const label = i + 1 + " / " + root.children.length;
+      if (layout.id === "post2") {
+        const footer = document.createElement("footer");
+        footer.textContent = join(r.full, label);
+        sheet.append(footer);
+      } else if (i) {
+        const number = document.createElement("span");
+        number.textContent = label;
+        sheet.firstElementChild.append(number);
+      }
+    }
 }

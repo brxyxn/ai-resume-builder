@@ -33,9 +33,11 @@ jobs:
         run: |
           sh scripts/build.sh
           diff -r public dist
+          test -z "$(find dist -iname '*.pdf' -print -quit)"
       - name: Exercise the app in Chrome
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"
           source "$RUNNER_TEMP/browser/bin/activate"
           python -m pip install playwright==1.62.0
           python test/browser.py
+          python test/templates.py

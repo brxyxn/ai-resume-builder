@@ -62,7 +62,12 @@ export const example = {
 };
 export function professional(r) {
   const { title, summary, experience, education, skills } = r;
-  return { title, summary, experience, education, skills };
+  const data = { title, summary, experience, education, skills };
+  const sections = Object.entries(r.sections || {})
+    .filter(([key, s]) => key !== "references" && s.body.trim())
+    .map(([, s]) => s);
+  if (sections.length) data.sections = sections;
+  return data;
 }
 export function checks(r) {
   const bullets = r.experience
@@ -119,12 +124,7 @@ export function checks(r) {
       "List relevant skills and tools in plain text.",
       "skills",
     ],
-    [
-      "Readable layout",
-      true,
-      "All templates use a single column with selectable text.",
-      "personal",
-    ],
+    ["Readable layout", true, "All templates use selectable text.", "personal"],
   ];
 }
 // The layout check describes Folio's templates, not the uploaded document.

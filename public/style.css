@@ -1016,3 +1016,86 @@ dialog:has(#draft) {
   background: var(--ink);
   color: white;
 }
+
+/* Keep native selection, keyboard navigation and popup positioning. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .template select,
+  dialog #detail select,
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #template {
+    min-width: 128px;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 4px 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  #template::picker-icon,
+  #detail select::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    margin-block: 5px;
+    padding: 4px;
+    max-height: min(340px, 48dvh);
+    background: white;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow:
+      0 10px 15px -3px #0000001a,
+      0 4px 6px -4px #0000001a;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font:
+      450 14px/1.45 Inter,
+      sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    color: var(--ink);
+    background: white;
+  }
+  select option::checkmark {
+    display: none;
+  }
+  select option:checked {
+    font-weight: 600;
+    background: var(--soft);
+  }
+  select option:checked::after {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 10px;
+    margin: 0 3px 3px auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--ink);
+    color: white;
+    outline: none;
+  }
+}

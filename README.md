@@ -13,6 +13,14 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
 
+## Templates and themes
+
+Open **Templates** in the editor to browse Folio and 14 layouts adapted from the MIT samples. Filter by career stage or choose **All stages**. Select a card to see a fictional example, then switch to **My résumé** to check your own content. Choose **Use template** to save the layout and theme. Classic, Modern and Compact remain available in the preview toolbar. Older résumés start in Folio.
+
+Applying a template automatically shows its fields in **Edit resume**, including research, projects, publications or leadership where relevant. Unused template fields disappear when switching layouts. Use **Manage sections** to add other fields or restore a removed section. Rename any added section and enter one item per line. Use `Research assistant | 2024–2025` for a dated heading and start bullets with `- `. Blank sections are omitted. The arrows change section order for the current layout. Switching templates keeps the content and remembers each layout’s order. Replacing the résumé through import clears added sections.
+
+The [source PDF](docs/references/mit-resume-all-samples.pdf) is reference material. The site uses HTML and CSS with A4 pagination, so page breaks and fonts can differ from the samples. Only public files ship to Amplify. CI checks for accidental PDF inclusion and tests all 42 combinations in Chrome with `python test/templates.py`.
+
 ## Job match
 
 Paste the posting in **Job match**, choose **AI review**, check the outgoing data and select **Send and review**. The left panel shows the role, requirements, supporting experience, potential gaps and ATS wording. A gap means the model could not find evidence. Check its interpretation against the posting. A first review returned as prose is readable without interactive cards.
@@ -39,7 +47,7 @@ A provider is selected for the current tab only. Keys are held in memory, not in
 
 To add a missing task, open **Work experience** and choose **Improve with AI → Add a responsibility** under the relevant position. Describe what you did in your own words. The optional job description starts with the text from Job match. You can edit or clear it for this request. Only your notes and the optional posting go to the model. Review the proposed bullet and choose **Add to position** to append it. Your rough notes are discarded when you close the dialog.
 
-Review the outgoing text before generating. Job reviews omit the dedicated name, email, website, phone and home location fields, but other fields can still contain personal data. Rewrites send the selected section, plus the posting only when tailoring. Check facts before applying any suggestion. Disconnect or reload to clear the key.
+Review the outgoing text before generating. Job reviews omit the dedicated name, email, website, phone and home location fields and the dedicated References section. Other added sections are included and may contain personal data. Rewrites send the selected section, plus the posting only when tailoring. Check facts before applying any suggestion. Disconnect or reload to clear the key.
 
 ## Connecting to Ollama
 

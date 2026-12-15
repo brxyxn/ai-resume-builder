@@ -11,6 +11,7 @@
     <title>Folio — Resume builder</title>
     <link rel="icon" href="assets/folio.svg" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="layouts.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -53,6 +54,12 @@
               <i data-i="file-plus-2"></i>Import résumé
               <small>PDF or DOCX</small>
             </button>
+            <div class="actions" id="design">
+              <button id="templates" class="outline">
+                <i data-i="panels-top-left"></i>Templates</button
+              ><span id="layoutName"></span
+              ><button id="sections">Manage sections</button>
+            </div>
             <div id="scores"></div>
             <div class="row">
               <small>Estimated scores</small
@@ -87,7 +94,7 @@
         <div class="tools">
           <label class="template"
             ><i data-i="panels-top-left"></i
-            ><select id="template" aria-label="Resume template">
+            ><select id="template" aria-label="Resume theme">
               <option>Classic</option>
               <option>Modern</option>
               <option>Compact</option></select

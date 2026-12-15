@@ -9,7 +9,7 @@ const sections = {
 };
 export const jobInstruction = `Compare the resume with this posting. Return only a JSON object:
 {"overview":"short position overview","required":[],"preferred":[],"evidence":[],"gaps":[],"terminology":[],"recommendations":[{"text":"specific truthful improvement","section":"experience","index":0}]}.
-All arrays except recommendations contain concise strings. Distinguish explicit requirements from preferences. Cite resume evidence. Describe gaps as missing evidence, never assume missing ability. Suggest ATS terminology only where supported. Give up to 5 actionable recommendations targeting summary, experience, skills, education or personal (professional title). For experience and education use the zero-based entry index in the resume. Use empty arrays when appropriate. No scores or invented facts.`;
+All arrays except recommendations contain concise strings. Distinguish explicit requirements from preferences. Cite resume evidence, including any additional sections. Use additional sections as evidence only. Describe gaps as missing evidence, never assume missing ability. Suggest ATS terminology only where supported. Give up to 5 actionable recommendations targeting summary, experience, skills, education or personal (professional title). For experience and education use the zero-based entry index in the resume. Use empty arrays when appropriate. No scores or invented facts.`;
 
 // Compare the reviewed inputs without retaining a second copy of their text.
 function fingerprint(value) {

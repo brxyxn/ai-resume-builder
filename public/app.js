@@ -1,3 +1,13 @@
+import { gallery, arrange } from "./gallery.js";
+import {
+  current,
+  orderFor,
+  heading,
+  extras,
+  hints,
+  labels,
+  templateFields,
+} from "./layouts.js";
 import {
   jobInstruction,
   parseReview,
@@ -56,6 +66,7 @@ function refresh() {
   $("#rename span").textContent = r.name;
   document.title = r.name + " — Folio";
   $("#template").value = r.template;
+  $("#layoutName").textContent = current(r).name;
   preview(r);
   $("#scores").innerHTML = dashboard(r);
   updateReviewStatus();
@@ -138,6 +149,11 @@ function read(path, source = r) {
 function write(path, value) {
   const parts = path.split("."),
     last = parts.pop();
+  if (parts[0] === "sections") {
+    const key = parts[1];
+    r.sections ??= {};
+    r.sections[key] ??= { title: labels[key], body: "" };
+  }
   parts.reduce((v, k) => v[k], r)[last] = value;
   save();
 }
@@ -195,8 +211,17 @@ function fields(group, index, source = r) {
 }
 function render(opened = ["personal", "summary"]) {
   $("#edit").innerHTML =
-    Object.entries(groups)
-      .map(([id, [title, symbol]]) => {
+    ["personal", ...orderFor(r)]
+      .map((id) => {
+        if (extras.includes(id)) {
+          const data = r.sections?.[id] ?? { title: labels[id], body: "" };
+          return `<details id="section-${id}" ${opened.includes(id) ? "open" : ""}><summary>${icon("align-left")}<span class="spacer">${escape(heading(r, id))}</span>${icon("chevron-down")}</summary>
+        <label>Section name<input maxlength="65" data-path="sections.${id}.title" value="${escape(data.title)}"></label>
+        <label>${labels[id]} entries<textarea rows="5" data-path="sections.${id}.body" placeholder="${escape(hints[id])}">${escape(data.body)}</textarea></label>
+        <p>Use a new line for each entry. Write a heading and date separated by “ | ” or start a bullet with “- ”.</p>
+        <button data-drop="${id}" class="removeSection">Remove section</button></details>`;
+        }
+        const [title, symbol] = groups[id];
         const multiple = Array.isArray(r[id]);
         let content = multiple
           ? r[id]
@@ -266,6 +291,14 @@ $("#edit").oninput = (e) => {
   if (e.target.dataset.path) {
     write(e.target.dataset.path, e.target.value);
     counts();
+    if (
+      e.target.dataset.path.startsWith("sections.") &&
+      e.target.dataset.path.endsWith(".title")
+    ) {
+      const key = e.target.dataset.path.split(".")[1];
+      e.target.closest("details").querySelector("summary .spacer").textContent =
+        heading(r, key);
+    }
     if (/\.(role|degree)$/.test(e.target.dataset.path))
       e.target.closest(".entry").querySelector("b").textContent =
         e.target.value || "Untitled";
@@ -275,6 +308,21 @@ $("#edit").onclick = (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
   const { rewrite, add, remove } = btn.dataset;
+  const key = btn.dataset.drop;
+  if (key && confirm("Remove this section and all its entries?")) {
+    delete r.sections?.[key];
+    const layout = current(r);
+    if (templateFields(r).includes(key)) {
+      r.hiddenFields ??= {};
+      (r.hiddenFields[layout.id] ??= []).push(key);
+    }
+    for (const id in r.orders)
+      r.orders[id] = r.orders[id].filter((k) => k !== key);
+    save();
+    render(opened());
+    $("#sections").focus();
+    return;
+  }
   if (rewrite) return review(rewrite);
   if (add) {
     r[add].push(
@@ -330,6 +378,26 @@ function newResume() {
     go("personal");
   }
 }
+function updateLayout(key) {
+  render(opened());
+  save();
+  if (key) {
+    go(key);
+    $("#section-" + key + " input").select();
+  }
+}
+$("#templates").onclick = () =>
+  gallery(r, open, () => {
+    const first = templateFields(r)[0];
+    render(first ? [first] : ["personal", "summary"]);
+    save();
+    if (first) {
+      const section = $("#section-" + first);
+      section.scrollIntoView({ block: "start" });
+      section.querySelector("summary").focus({ preventScroll: true });
+    } else $("#content").scrollTop = 0;
+  });
+$("#sections").onclick = () => arrange(r, open, escape, updateLayout);
 $("#rename").onclick = () => {
   open(
     "Resume settings",
@@ -872,7 +940,7 @@ function showDraft(state) {
       ${file && /\.pdf$/i.test(file.name) && !force ? '<button id="ocr">Retry with OCR</button>' : ""}
     </div>
     <div id="draft"></div>
-    <p>Confirming replaces this browser’s saved résumé and original scores and clears its job review. Your template and job description stay the same.</p>
+    <p>Confirming replaces this browser’s saved résumé and original scores and clears its job review. Added sections are removed. Your template, theme and job description stay the same.</p>
     <div class="actions"><button id="confirmImport" class="primary">Replace résumé</button><button id="cancelImport">Cancel</button></div>`,
   );
   function estimate() {
@@ -946,7 +1014,12 @@ function showDraft(state) {
   $("#cancelImport").onclick = () => modal.close();
   $("#confirmImport").onclick = () => {
     const { posting, template, name, ...content } = draft;
-    r = { ...draft, original: structuredClone(content) };
+    r = {
+      ...draft,
+      layout: r.layout,
+      orders: r.orders,
+      original: structuredClone(content),
+    };
     $("#results").replaceChildren();
     render();
     save();
