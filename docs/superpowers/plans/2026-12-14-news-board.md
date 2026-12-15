@@ -23,7 +23,7 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 - Articles: TTL 30 days; ignore feed items published more than 7 days before fetch. Stories: kept forever, text never rewritten.
 - Never store or log a raw visitor IP. Client IP is read only from `CF-Connecting-IP`, only after the origin-secret check.
 - Secrets only in SSM Parameter Store SecureString (`/simplifaid/openai_api_key`, `/simplifaid/origin_secret`, `/simplifaid/ip_pepper`). No Secrets Manager, no Route 53.
-- Default branch `master`. Stacked PRs of ~1000 changed lines, each green on lint/typecheck/tests. Commit messages end with the attribution line from the session.
+- Default branch `master`. Milestone PRs against master of ~1000 changed lines, each green on lint/typecheck/tests. Commit messages end with the attribution line from the session.
 - CI: `runs-on: [self-hosted, Linux, X64]`, every job in a container, no fixed host ports.
 - JS tooling with pnpm only.
 
@@ -37,7 +37,7 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 
 ---
 
-## PR 1 — Repo, feeds and fetcher
+## Milestone 1 — Repo, feeds and fetcher
 
 ### Task 1: Repository scaffold and shared data model
 
@@ -63,7 +63,7 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 `<hash>` = first 32 hex chars of SHA-256 of the normalised link. Story `<id>` = 8 lowercase Crockford base32 chars, random. Day strings are Guatemala dates.
 
 - [x] Initialize Git on master and commit the plan and spec.
-- [ ] Ask the owner whether `xyxdotdev/simplifaid-news` on GitHub should be public or private, then `gh repo create xyxdotdev/simplifaid-news --<visibility> --source . --push`. Work on a branch per PR.
+- [x] Repository created at [brxyxn/simplifaid-news](https://github.com/brxyxn/simplifaid-news) with default branch `master`. Use a branch and PR per milestone.
 - [x] **Step 1:** Have `scripts/dynamo-local.sh` start DynamoDB Local on an ephemeral loopback port, print an export for `DYNAMODB_ENDPOINT` and support stop. Provide Make targets for test, lint, dynamo-up and dynamo-down.
 - [x] **Step 2:** Write `test_create_table` checking string keys pk (HASH), sk (RANGE) and default 10/10 provisioned throughput.
 - [x] **Step 3:** Run `eval "$(scripts/dynamo-local.sh)" && uv run pytest tests/test_schema.py` → FAIL.
@@ -109,9 +109,9 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 - [x] **Step 5:** Confirm tests pass.
 - [x] **Step 6:** Wire `news.fetcher.handler.handler(event, context)` to TABLE_NAME and SENTRY_DSN. Log summary counts with Python logging and flush Sentry before returning.
 - [x] **Step 7: Commit** `feat: fetcher lambda`.
-- [ ] Open **PR 1** (base `master`).
+- [x] Collector is already on master at `ea1c7bb`. No separate PR was needed.
 
-## PR 2 — Editor (Python)
+## Milestone 2 — Editor (Python)
 
 ### Task 5: Editor store module
 
@@ -157,9 +157,9 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 - [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS, ruff clean.
 - [x] **Step 5:** Check `sh scripts/build-lambdas.sh editor` builds `dist/editor.zip` containing news/editor/handler.py and openai/.
 - [x] **Step 6: Commit** `feat(editor): daily run and lambda handler`.
-- [ ] Open **PR 2** against master (fetcher already included).
+- [x] Editor merged into master via [GitHub PR #1](https://github.com/brxyxn/simplifaid-news/pull/1).
 
-## PR 3 — Web board
+## Milestone 3 — Web board
 
 ### Task 8: Mockups for owner approval (gate)
 
@@ -186,9 +186,9 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 - [ ] **Step 3–4:** Confirm failures, then implement the approved design. `pnpm -C web build` emits hashed CSS, HTMX, beacon and manifest.
 - [ ] **Step 5:** Run pytest including a Lambda URL v2 event through Mangum. Compare mobile and desktop layouts locally with uvicorn, seeded DynamoDB Local and a test origin header.
 - [ ] **Step 6:** Configure the web handler via TABLE_NAME, SENTRY_DSN, ORIGIN_SECRET_PARAM, IP_PEPPER_PARAM, ACCESS_TEAM_DOMAIN and ACCESS_AUD. Cache SSM values per container. Disable request logging and scrub IPs, secrets and headers from error reports.
-- [ ] **Step 7: Commit** `feat(web): board pages`. Open **PR 3** (base: PR 2 branch).
+- [ ] **Step 7: Commit** `feat(web): board pages`. Open a PR against master.
 
-## PR 4 — Visitor counting and stats
+## Milestone 4 — Visitor counting and stats
 
 ### Task 10: `/hit` beacon and counting
 
@@ -214,11 +214,13 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 
 - [ ] **Step 1: Failing tests:** verifier accepts a token signed by a test JWKS server with the right audience and rejects wrong audience/expired; `/stats` without the header → 403; with a valid token → 200 containing a day's unique count.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat: owner stats page`. Open **PR 4** (base: PR 3 branch).
+- [ ] **Step 5: Commit** `feat: owner stats page`. Open a PR against master.
 
-## PR 5 — Infrastructure and runbook
+## Milestone 5 — Infrastructure and runbook
 
 ### Task 12: OpenTofu
+
+Follow the [deployment guide](../../deploy.md). Support a collector-only first apply before the web milestone, then opt in to the editor and later the public site. Keep schedules disabled by default. Test each stage independently, including that the collector needs no web ZIP, DNS, Cloudflare token or model key. The list below describes the final configuration.
 
 **Files:**
 - Create: `infra/versions.tf` (backend `s3` with `use_lockfile = true`, bucket/key from `-backend-config`), `infra/variables.tf`, `infra/dynamodb.tf`, `infra/lambda.tf`, `infra/scheduler.tf`, `infra/ssm.tf`, `infra/cloudfront.tf`, `infra/cloudflare.tf`, `infra/outputs.tf`, `infra/backend.hcl.example`
@@ -233,9 +235,9 @@ Resources (one line each; the implementer writes the HCL):
 - All functions use `python3.13`, arm64 and `news.<function>.handler.handler`. Fetcher 256 MB / 120 s, editor 512 MB / 300 s, web 256 MB / 10 s. Retain logs for seven days.
 - Reserve web 20, fetcher 1 and editor 1 only where 100 unreserved units can remain after existing and planned reservations. Otherwise document omitted caps. Concurrency limits cannot cap monthly spend.
 
-- EventBridge Scheduler schedules per Global Constraints, with a role allowed to invoke.
+- EventBridge Scheduler uses a role scoped to its target. Before enabling the editor schedule, implement and test a daily claim, duplicate delivery and interrupted-run recovery. Configure Scheduler and Lambda retry policies separately.
 - SSM: `origin_secret` and `ip_pepper` from `random_password` (length 48); `openai_api_key` is created by hand (runbook) and only referenced by name.
-- Lambda function URL for `web` with `AWS_IAM` auth; CloudFront distribution with alias `news.xyx.dev`, ACM cert in us-east-1 (DNS-validated through `cloudflare_dns_record`, not proxied), OAC of type `lambda`, cache policy `CachingDisabled` for `/*` and `CachingOptimized` for `/static/*`, origin request policy forwarding `CF-Connecting-IP`, `X-Origin-Secret`, `Cf-Access-Jwt-Assertion`, `User-Agent` and all query strings; `PriceClass_100`.
+- Lambda function URL for `web` with `AWS_IAM` auth; CloudFront distribution with alias `news.xyx.dev`, ACM cert in us-east-1 (DNS-validated through `cloudflare_dns_record`, not proxied), OAC of type `lambda`, both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` for CloudFront scoped to this distribution and the latter restricted to URL invocation, cache policy `CachingDisabled` for `/*` and `CachingOptimized` for `/static/*`, origin request policy forwarding `CF-Connecting-IP`, `X-Origin-Secret`, `Cf-Access-Jwt-Assertion`, `User-Agent` and all query strings; `PriceClass_100`.
 - Cloudflare: proxied CNAME `news` → CloudFront domain; `http_request_late_transform` ruleset setting `X-Origin-Secret` for host `news.xyx.dev`; `http_request_cache_settings` ruleset: bypass for `/hit` and `/stats`, eligible for everything else (respect origin headers); Zero Trust Access application for `news.xyx.dev/stats` with an allow policy for `owner_email`; Web Analytics site for `news.xyx.dev` with `auto_install = true`. Pass the Access team domain and AUD to the `web` Lambda env.
 
 - [ ] **Step 1:** Write the files. `tofu fmt -check -recursive infra` and `tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` pass.
@@ -246,38 +248,39 @@ Resources (one line each; the implementer writes the HCL):
 
 **Files:**
 - Create: `~/github/runbooks/aws-low-cost-serverless.md` (separate repo; commit there)
-- Create: `docs/deploy.md` (links the runbook; project-specific values)
+- Extend `docs/deploy.md` with the final infrastructure commands and runbook link.
 
 Document commands for a $1 monthly AWS Budgets alert, account plan and credit expiry, regional Lambda quota and reservations, and shared usage across workloads. Sum provisioned table and index capacity in us-east-1 across the payer account. Review Lambda, CloudFront, Scheduler, logging and storage usage. Follow the pricing links in the design. Record the expected monthly cost after credits expire.
 
-Bootstrap a private versioned S3 state bucket, GitHub OIDC deploy role trusted for `repo:xyxdotdev/simplifaid-news:environment:prod`, Cloudflare token (DNS, rulesets, Access and analytics edits), and owner-entered SSM OpenAI SecureString. Set AWS_DEPLOY_ROLE_ARN, CLOUDFLARE_API_TOKEN, TF_STATE_BUCKET and SENTRY_DSN_PYTHON in prod.
+Bootstrap a private versioned S3 state bucket and the GitHub OIDC role with the verified immutable subject in the [deployment guide](../../deploy.md). Configure AWS_DEPLOY_ROLE_ARN and TF_STATE_BUCKET in prod. Add SENTRY_DSN_PYTHON for reporting, the owner-entered SSM SecureString for the editor and CLOUDFLARE_API_TOKEN only at the web stage.
 
-- [ ] **Step 1:** Write the runbook and `docs/deploy.md`.
+- [x] Document staged deployment, CI inputs and GitHub trust in `docs/deploy.md`.
+- [ ] **Step 1:** Complete account bootstrap commands and link the runbook.
 - [ ] **Step 2: STOP.** Give the owner the commands for the steps only they can do (console access, secrets). Wait for them.
 - [ ] **Step 3:** With owner approval, verify remaining allowances. Lower read/write capacity independently if needed. If either has no headroom or the plan blocks required services, document costs and resolve with the owner before deploying.
-- [ ] **Step 4: Commit** `docs: deploy runbook`. Open **PR 5** (base: PR 4 branch).
+- [ ] **Step 4: Commit** `docs: deploy runbook`. Open a PR against master.
 
-## PR 6 — CI/CD and go-live
+## Milestone 6 — CI/CD and go-live
 
 ### Task 14: GitHub Actions
 
 **Files:**
-- Create `.github/workflows/ci.yml` and `.github/workflows/deploy.yml`. Complete `scripts/build-lambdas.sh` from Task 7.
+- The owner creates the CI/CD workflows. Notify them as each artifact becomes available. The collector and editor build today with `scripts/build-lambdas.sh`. Add web packaging when the templates and assets exist.
 - For each function export locked dependencies with `uv export --locked --no-dev --no-emit-project --extra <function>`. Install into a fresh staging directory with `uv pip install --target <stage> --python-platform aarch64-manylinux2014 --python-version 3.13 --only-binary :all: -r <requirements>`. Copy shared modules and the selected package under `news/` at ZIP root. Keep function-specific imports lazy. Include feed YAML or built web assets and templates as applicable. Verify handler paths and package data in `dist/{fetcher,editor,web}.zip`.
 - Run CI on PRs and master pushes in containers on the specified runners.
   - `python` uses a Python 3.13 uv image and a DynamoDB Local service at `http://dynamodb:8000`. Set DYNAMODB_ENDPOINT, sync all extras from the lockfile, run Ruff check and format check, mypy on src and pytest. Build and inspect all three ZIPs after receiving web assets.
   - `web-assets` installs with frozen pnpm lockfile, runs `pnpm -C web build` and uploads static assets for packaging.
   - `infra`: `ghcr.io/opentofu/opentofu` container; fmt, validate, test.
   - `feeds`: `uv run scripts/check_feeds.py`, `continue-on-error: true`.
-- `deploy.yml` (push to `master`, environment `prod`, `permissions: id-token: write, contents: read`): reuse the tested ZIPs from the same commit after CI passes, `aws-actions/configure-aws-credentials` with `role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}`, `tofu init -backend-config=...` and `tofu apply -auto-approve` with zips and secrets as variables; isolate `DOCKER_CONFIG` per job.
+- Owner-managed release from tested master artifacts via GitHub OIDC and the protected prod environment. Review and apply the same saved OpenTofu plan. Start with manual releases.
 
-- [ ] **Step 1:** Write the workflows. Lint with `actionlint` in a container. Run the `web-assets`, `python` and `infra` steps locally the same way and confirm they pass.
-- [ ] **Step 2: Commit** `ci: tests and deploy`.
+- [ ] **Step 1:** Owner verifies workflow jobs against the deployment guide and runs actionlint.
+- [ ] **Step 2:** Owner merges CI/CD through a PR.
 
 ### Task 15: Go-live check
 
-- [ ] **Step 1:** After PRs 1–6 merge (owner merges), confirm the deploy job applied cleanly.
-- [ ] **Step 2:** Invoke the fetcher once by hand (`aws lambda invoke --function-name simplifaid-fetcher`); confirm "Just in" fills on https://news.xyx.dev.
+- [ ] **Step 1:** After the milestones merge (owner merges), confirm the deploy job applied cleanly.
+- [ ] **Step 2:** Invoke the fetcher once by hand (`see docs/deploy.md for the invocation command`); confirm "Just in" fills on https://news.xyx.dev.
 - [ ] **Step 3:** Invoke the editor once by hand; confirm stories appear with sources in the expandable section; check the run's tokens on `/stats`.
 - [ ] **Step 4:** Confirm the direct CloudFront domain and the function URL return 403; confirm `/stats` asks for Cloudflare Access login; open the site from a phone and see the unique count go up by one.
 - [ ] **Step 5:** After a week, check AWS Billing → Free Tier usage and report any service above 0 cost.
