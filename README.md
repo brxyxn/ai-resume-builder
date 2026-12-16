@@ -11,8 +11,8 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 - Upload a PDF or DOCX or paste your résumé. Check **View text** before choosing how to build your profile. **Start from scratch** opens a blank form. **Explore the demo** opens a temporary sample that is discarded when you choose **Create my profile**.
 - **Use local extraction** fills standard fields on your device. **Build with AI** also recognizes specialized sections such as projects, research and publications. Select a provider and model if prompted. Loading models sends no résumé data. **Send and extract** shares the displayed text, including contact details, with that model and may incur charges. During onboarding, **Back to model selection** reopens the list before sending or after an error. Changing models keeps completed parts and asks you to confirm before sending the remaining text. **Back to options** lets you use local extraction without uploading again.
 - Review the highlighted fields against the source. AI extraction checks for matching text but may omit or misclassify information. Choose a career stage for MIT-inspired template recommendations. Populated sections stay available across layouts. The initial extraction sets the ATS baseline before you edit.
-- Preferences shows the current provider and model for this tab. Change them there or optionally enable encrypted storage.
-- **Session only** is the default. Changes disappear on reload or close unless you enable encrypted storage.
+- Preferences shows the current provider and model for this tab. You can also choose how Folio saves your workspace.
+- **Session only** is the default. Changes disappear on reload or close unless you opt into saving.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
 
@@ -28,17 +28,9 @@ Onboarding creates a reusable base profile and opens a separate working résumé
 
 **Tailor for a job** starts from the base profile by default. You can select a different source. Give the copy a name and paste the job description in Job match. Copies keep the layout, theme, section order and imported ATS baseline. Without an import, a new tailored copy uses the source content as its baseline. Each copy starts with an empty posting and review.
 
-## Private local storage
+## Storage and privacy
 
-Open **Preferences → Storage and privacy** to opt into saving the base profile and all working copies in this browser profile on this site. Résumé names are included, so leave sensitive job information out of names. Choose a unique passphrase of at least 12 characters. Check the separate job option to include postings, AI reviews and recommendation progress across all copies. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
-
-Wait for **Résumé saved** or **Saved securely** before leaving. Open **Preferences → Storage and privacy** to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
-
-Folio uses Web Crypto and Web Locks on HTTPS or localhost. Each save uses AES-256-GCM with a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are written to localStorage. Encryption protects locked copies. A compromised browser, extension or computer can capture your passphrase and unlocked data. Anyone with access to this browser profile can erase site data. Clearing site data or losing the passphrase can cause permanent loss. There is no cloud backup or recovery service.
-
-## Planned storage and privacy options
-
-These options are proposed. Today, saving a workspace requires a passphrase as described in [Private local storage](#private-local-storage).
+Open **Preferences → Storage and privacy** during setup or in the workspace. Both saving options keep your base profile, résumé names and all working copies in this browser profile on this site. Select the separate job option to keep postings, AI reviews and progress across all copies. Otherwise those details disappear on lock or reload. Text you accept into a résumé stays with that résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
 
 | Capability | Session only (default) | Save on this device | Save and protect |
 |---|---|---|---|
@@ -46,14 +38,20 @@ These options are proposed. Today, saving a workspace requires a passphrase as d
 | Application tracking | Temporary | Optional | Optional |
 | Job analysis history | Temporary | Optional | Optional |
 | Encryption at rest | Nothing saved | No | Yes |
-| Device authentication | No | No | Yes, where supported |
-| Mandatory passphrase | No | No | Only for passphrase-based protection |
+| Device authentication | No | No | Planned |
+| Mandatory passphrase | No | No | Yes |
 | Automatic workspace loading | No | Yes | After verification |
 | AI API key persistence | Never | Never | Never |
 
 **Save on this device** requires explicit consent. Anyone with access to your browser profile could read the saved data. Choose **Session only** on a shared computer. Both persistent modes keep data in this browser on this site. Clearing site data deletes the saved workspace.
 
-### Proposed architecture
+**Save and protect** currently requires a unique passphrase of at least 12 characters. Reloading or 15 minutes of inactivity locks the encrypted workspace and disconnects AI. Close the unlock dialog to work temporarily. Unlocking replaces temporary edits. Switching to unencrypted saving requires your current passphrase and explicit consent.
+
+Wait for **Saved locally** (unencrypted), **Résumé saved** or **Saved securely** (encrypted) before leaving. If saving fails, copy your edits before leaving or locking. Switching to **Session only** deletes the saved copy after confirmation and keeps your work in this tab. **Delete local data** also discards this tab’s edits.
+
+Saving requires Web Locks on HTTPS or localhost. Protected saves use Web Crypto with AES-256-GCM and a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are stored for protected workspaces. A compromised browser, extension or computer can capture your passphrase and unlocked data. There is no cloud backup or passphrase recovery service.
+
+### Storage architecture
 
 The storage adapter routes workspace data according to your choice. AI credentials stay in memory in every mode.
 
@@ -69,7 +67,7 @@ flowchart TD
     Crypto --> Store
 ```
 
-### Encryption architecture
+### Encryption architecture (planned device protection)
 
 A random key encrypts the workspace. Device verification lets Folio protect that key using the WebAuthn pseudorandom function (PRF) extension. Your device handles biometrics or a PIN. Folio never receives your biometric data.
 
@@ -90,7 +88,7 @@ flowchart TD
 
 If your browser or authenticator lacks PRF support, you can choose passphrase protection instead. With device protection, a recovery passphrase is optional. Without one, losing access to your credential can lock you out permanently. Recovery requires the encrypted data to remain in your browser.
 
-### Returning user flow
+### Returning user flow (planned device protection)
 
 If unlocking fails or you cancel, your saved workspace stays locked. You can still start a temporary session without overwriting it.
 
@@ -124,7 +122,7 @@ Paste the posting in **Job match**, choose **AI review**, check the outgoing dat
 
 Open **Recommended improvements** to edit the relevant section, tailor existing writing or draft a responsibility from your notes. Tailoring from a card also sends its recommendation. Review each proposed change before accepting it. Mark items resolved or dismiss them when appropriate. Restore either to reopen it.
 
-The latest review and progress survive a reload only when encrypted job saving is enabled. Changes to the reviewed fields flag outdated results. Changing the posting pauses card rewrites until you restore the posting or run a fresh review. A successful structured review replaces the previous one and resets progress. Clear it manually with **Clear review**. Starting over or confirming a replacement import also clears it.
+The latest review and progress survive a reload only when job saving is enabled. Changes to the reviewed fields flag outdated results. Changing the posting pauses card rewrites until you restore the posting or run a fresh review. A successful structured review replaces the previous one and resets progress. Clear it manually with **Clear review**. Starting over or confirming a replacement import also clears it.
 
 ## Import and compare
 

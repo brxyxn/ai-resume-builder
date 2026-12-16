@@ -93,3 +93,21 @@ test("quota failures and stale tabs cannot replace the saved copy", async () => 
   assert.equal(storage.getItem(), before);
   assert.equal(store.loadPlain().jobs, false);
 });
+
+test("removing protection needs both consent and the correct passphrase", async () => {
+  const { open, storage } = fixture();
+  const password = "a test passphrase";
+  const key = await derive(password);
+  await open().save(library, { mode: "protected", key, jobs: true });
+  const before = storage.getItem();
+  await assert.rejects(open().save(library, { mode: "plain", password }));
+  await assert.rejects(open().save(library, { ...plain, password: "wrong" }));
+  assert.equal(storage.getItem(), before);
+  await open().save(library, { ...plain, password });
+  assert.equal(open().loadPlain().jobs, false);
+  assert.equal(open().loadPlain().library.documents[1].full, example.full);
+  assert.doesNotMatch(
+    storage.getItem(),
+    /private job|private credential|a test passphrase/,
+  );
+});

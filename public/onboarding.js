@@ -230,7 +230,7 @@ export function onboarding({
       <button class="prefRow" id="setupAI">${icon("sparkles")}AI settings <small></small>${icon("arrow-right")}</button>
       <button class="prefRow" id="setupStorage">${icon("lock-keyhole")}Storage and privacy <small></small>${icon("arrow-right")}</button>
       <button class="prefRow" id="setupDesign">${icon("panels-top-left")}Template and theme <small></small>${icon("arrow-right")}</button>
-      <p>Bring your own API key or connect a local model. Keys stay in memory. Enable encrypted saving to keep your résumé after closing this tab.</p>`,
+      <p>Bring your own API key or connect a local model. Keys stay in memory. Choose how to save your workspace in this browser.</p>`,
     );
     $("#setupAI").onclick = () => $("#settings").click();
     $("#setupStorage").onclick = () => $("#storage").click();
