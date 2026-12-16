@@ -1,0 +1,15 @@
+{% for day,stories in groups %}
+<section aria-label="{{ day }}">
+  {% if day != today %}
+    <h2>{{ "Yesterday" if day == yesterday else day.strftime("%A") }} <small>{{ day.strftime("%B %-d, %Y") }}</small></h2>
+  {% endif %}
+  {% for story in stories %}{% include "card.html" %}{% endfor %}
+</section>
+{% else %}
+<p class="empty">{{ "No older stories." if before else "No stories yet — check back after 6:00 AM (Guatemala time)." }}</p>
+{% endfor %}
+{% if older %}
+<a class="more" href="/?before={{ older }}#briefing" hx-get="/days?before={{ older }}" hx-swap="outerHTML">
+  Load older days <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</a>
+{% endif %}

@@ -2,9 +2,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-  editor|fetcher) function_name=$1 ;;
-  *) echo "Usage: $0 editor|fetcher" >&2; exit 2 ;;
+  editor|fetcher|web) function_name=$1 ;;
+  *) echo "Usage: $0 editor|fetcher|web" >&2; exit 2 ;;
 esac
+[ "$function_name" != web ] || pnpm -C web build
 mkdir -p build dist
 work=$(mktemp -d "$PWD/build/$function_name.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -17,7 +18,9 @@ cp src/news/*.py "$stage/news/"
 cp src/news/store/__init__.py src/news/store/articles.py "$stage/news/store/"
 cp src/news/"$function_name"/*.py "$stage/news/$function_name/"
 case "$function_name" in
-  editor) cp src/news/store/editor.py "$stage/news/store/" ;;
+  web) cp src/news/store/stories.py "$stage/news/store/"
+       cp -R src/news/web/templates src/news/web/static "$stage/news/web/" ;;
+  editor) cp src/news/store/editor.py src/news/store/stories.py "$stage/news/store/" ;;
   fetcher) cp src/news/fetcher/feeds.yaml "$stage/news/fetcher/" ;;
 esac
 (cd "$stage" && zip -qr "$work/function.zip" . -x '*.pyc' '*/__pycache__/*')

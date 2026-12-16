@@ -1,0 +1,38 @@
+{% set stamp = local(story.created) %}
+<article data-topic="{{ story.topic }}">
+  {% if not detail %}<div class="art" aria-hidden="true"></div>{% endif %}
+  <div class="meta">
+    <span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>{{ story.topic }}</span>
+    <time datetime="{{ story.created }}">{{ stamp.strftime("%b %-d, %Y · " if detail else "") }}{{ stamp.strftime("%-I:%M %p") }}</time>
+  </div>
+  {% if detail %}
+    <h1>{{ story.headline }}</h1>
+    <div class="art" aria-hidden="true"></div>
+  {% else %}
+    <h3><a href="/story/{{ story.id }}">{{ story.headline }}</a></h3>
+  {% endif %}
+  <p>{{ story.summary }}</p>
+  <div class="why">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17v-1c0-2-4-3-4-8a7 7 0 0 1 14 0c0 5-4 6-4 8v1ZM10 21h4"/></svg>
+    <div><strong>Why it matters</strong> {{ story.why }}</div>
+  </div>
+  <div class="actions">
+    <details{% if detail %} open{% endif %}>
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>
+        Sources ({{ story.sources | length }})
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      {% for source in story.sources %}
+        {% set label %}<span><b>{{ source.outlet }}</b>{{ source.title }}</span>{% endset %}
+        {% if web_link(source.link) %}
+          <a class="source" href="{{ source.link }}">{{ label }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        {% else %}<div class="source">{{ label }}</div>{% endif %}
+      {% endfor %}
+    </details>
+    <button class="copy" data-url="/story/{{ story.id }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4-2 3-3a4.25 4.25 0 0 1 6 6l-3 3M7 11l-3 3a4.25 4.25 0 0 0 6 6l3-3"/></svg>
+      <span aria-live="polite">Copy link</span>
+    </button>
+  </div>
+</article>

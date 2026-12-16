@@ -2,21 +2,9 @@ from hashlib import sha256
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
+from news.links import is_web_link
+
 from .feeds import Feed
-
-
-def is_web_link(link: str) -> bool:
-    try:
-        url = urlsplit(link)
-        return (
-            url.scheme in ("http", "https")
-            and bool(url.hostname)
-            and url.username is None
-            and "\\" not in link
-            and not any(c.isspace() or ord(c) < 32 for c in link)
-        )
-    except ValueError:
-        return False
 
 
 def normalize_link(link: str) -> str:

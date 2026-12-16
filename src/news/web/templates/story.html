@@ -1,0 +1,8 @@
+{% extends "layout.html" %}
+{% block title %}{{ story.headline }}{% endblock %}
+{% block main %}
+<main class="wrap single">
+  <a class="back" href="/#briefing">← All stories</a>
+  {% include "card.html" %}
+</main>
+{% endblock %}

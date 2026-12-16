@@ -1,0 +1,6 @@
+# Copy to infra/prod.auto.tfvars. Keep settings from earlier stages.
+capacity = { read = 10, write = 10 }
+enable_web = false
+enable_editor = false
+schedule_fetcher = false
+certificate_arn = ""

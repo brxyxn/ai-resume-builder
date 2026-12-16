@@ -6,13 +6,16 @@ and [implementation plan](docs/superpowers/plans/2026-12-14-news-board.md).
 
 ## Local development
 
-Use Python 3.13, uv and Docker. Run from the repository root.
+Use Python 3.13, uv, Docker, Node 24+ and pnpm 12. Run from the repository root.
 
 ```sh
 uv sync --locked --all-extras
+pnpm -C web install --frozen-lockfile
 make lint
 eval "$(scripts/dynamo-local.sh)"
 make test
+# Optional browser demo on http://127.0.0.1:8080 (Ctrl+C when finished)
+uv run --locked --all-extras python scripts/preview.py
 # Optional network checks
 uv run --all-extras scripts/check_feeds.py
 CHECK_LIVE_FEEDS=1 uv run --all-extras pytest -s tests/test_live.py
@@ -31,7 +34,7 @@ Edit [feeds.yaml](src/news/fetcher/feeds.yaml) to change sources. Add aliases
 as bare hostnames if the feed and its articles use different domains.
 The Lambda entry point is `news.fetcher.handler.handler`. It expects TABLE_NAME
 and optionally SENTRY_DSN. Configure DynamoDB TTL on `ttl`. The intended schedule
-is every 30 minutes. Deployment and scheduling are separate work.
+is every 30 minutes. The schedule is opt-in in OpenTofu.
 
 ## Daily editor
 
@@ -61,5 +64,14 @@ Tests simulate the model and require no API key. The build produces
 `dist/editor.zip` for Python 3.13 on Linux ARM64. Use the same script
 with `fetcher` to package the collector.
 
-See the [AWS deployment guide](docs/deploy.md) for CI inputs, the first
-collector exercise, GitHub identity setup and deployment readiness.
+## Web board
+
+The FastAPI application renders the latest articles, three briefing days per
+page and shareable stories from DynamoDB. Build assets with `make assets`
+before running pytest directly. Use `sh scripts/build-lambdas.sh web` to
+compile assets and package the web Lambda. The production handler requires
+TABLE_NAME and ORIGIN_SECRET_PARAM. It rejects requests without the matching
+origin header, including asset requests.
+
+Follow the [AWS deployment guide](docs/deploy.md) for the collector,
+private AWS preview, optional editor, public site and CI/CD handoff.
