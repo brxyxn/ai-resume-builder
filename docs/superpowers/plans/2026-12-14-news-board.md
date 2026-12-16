@@ -174,19 +174,19 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 ### Task 9: Board pages
 
 **Files:**
-- Create `src/news/store/stories.py`, `src/news/web/{app,middleware,handlers,handler}.py`, `tests/test_stories.py` and `tests/test_web.py`.
-- Create `src/news/web/templates/{layout,home,story,days,notfound}.html`, `web/package.json`, `web/styles.css`, `web/hit.js` and `src/news/web/static/` for hashed assets and manifest.
+- Create `src/news/store/stories.py`, `src/news/web/{app,handler}.py`, `tests/test_stories.py` and `tests/test_web.py`.
+- Create `src/news/web/templates/{layout,home,story,days,notfound}.html`, `web/package.json`, `web/styles.css` and `src/news/web/static/` for hashed assets and manifest.
 
 - Extend Store with `list_days(before, limit)` (newest first, exclusive), `stories_for_day(day)` (rank order) and `get_story(id)` (pointer lookup, None if missing).
-- Build `create_app(store, origin_secret, now, visits=None, access=None) -> FastAPI`. Disable generated docs. Use synchronous boto3 routes, autoescaped Jinja2 templates and validated URLs. Wrap with `Mangum(app, lifespan="off")` for Lambda URL events.
+- Build `create_app(store, origin_secret, now) -> FastAPI`. Disable generated docs. Use synchronous boto3 routes, autoescaped Jinja2 templates and validated URLs. Wrap with `Mangum(app, lifespan="off")` for Lambda URL events.
 - Serve `GET /` (30 newest pending and three newest days), `GET /days?before=<day>` (next three days, HTMX fragment), `GET /story/{id}` and `GET /static/*`. Cache pages for 60 seconds in browsers and 300 at the edge, hashed assets for one year. Check X-Origin-Secret on every route with hmac.compare_digest on bytes. Reject missing or wrong secrets with 403 and no-store.
 
-- [ ] **Step 1:** Test day pagination, rank order, pointer lookup and missing stories.
-- [ ] **Step 2: Failing web tests** (`FastAPI TestClient` with a fake store): home shows Just in and story cards with `<details>` and "Sources (3)"; empty store → 200 with the empty-state copy "No stories yet — check back after 6:00 AM (Guatemala time)."; `/days?before=2026-12-10` returns only older days; unknown story → 404 page; missing or wrong `X-Origin-Secret` → 403 (Review Focus 3); a story headline `<script>alert(1)</script>` appears escaped and a source link `javascript:x` is rendered as plain text, not `<a>` (Review Focus 5).
-- [ ] **Step 3–4:** Confirm failures, then implement the approved design. `pnpm -C web build` emits hashed CSS, HTMX, beacon and manifest.
-- [ ] **Step 5:** Run pytest including a Lambda URL v2 event through Mangum. Compare mobile and desktop layouts locally with uvicorn, seeded DynamoDB Local and a test origin header.
-- [ ] **Step 6:** Configure the web handler via TABLE_NAME, SENTRY_DSN, ORIGIN_SECRET_PARAM, IP_PEPPER_PARAM, ACCESS_TEAM_DOMAIN and ACCESS_AUD. Cache SSM values per container. Disable request logging and scrub IPs, secrets and headers from error reports.
-- [ ] **Step 7: Commit** `feat(web): board pages`. Open a PR against master.
+- [x] **Step 1:** Test day pagination, rank order, pointer lookup and missing stories.
+- [x] **Step 2: Failing web tests** (`FastAPI TestClient` with a fake store): home shows Just in and story cards with `<details>` and "Sources (3)"; empty store → 200 with the empty-state copy "No stories yet — check back after 6:00 AM (Guatemala time)."; `/days?before=2026-12-10` returns only older days; unknown story → 404 page; missing or wrong `X-Origin-Secret` → 403 (Review Focus 3); a story headline `<script>alert(1)</script>` appears escaped and a source link `javascript:x` is rendered as plain text, not `<a>` (Review Focus 5).
+- [x] **Step 3–4:** Confirm failures, then implement the approved design. `pnpm -C web build` emits hashed CSS, HTMX, board JS and manifest.
+- [x] **Step 5:** Run pytest including a Lambda URL v2 event through Mangum. Compare mobile and desktop layouts locally with uvicorn, seeded DynamoDB Local and a test origin header.
+- [x] **Step 6:** Configure the web handler via TABLE_NAME, SENTRY_DSN, ORIGIN_SECRET_PARAM. Defer IP_PEPPER_PARAM and Access settings to milestone 4. Cache SSM values per container. Disable request logging and scrub IPs, secrets and headers from error reports.
+- [x] **Step 7: Commit** `feat(web): board pages`. Update [PR #3](https://github.com/brxyxn/simplifaid-news/pull/3) against master.
 
 ## Milestone 4 — Visitor counting and stats
 
@@ -219,6 +219,13 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 ## Milestone 5 — Infrastructure and runbook
 
 ### Task 12: OpenTofu
+
+Milestone 3 delivered the collector, private web and manual editor options,
+an opt-in fetcher schedule and optional CloudFront OAC. See [the deployment guide](../../deploy.md).
+Certificate validation, DNS, the origin header and cache rules are manual for now.
+Reconcile these resources with the final configuration below before adding analytics,
+Access or automated editor runs. Preserve existing state and import owner-managed
+resources before changing their ownership.
 
 Follow the [deployment guide](../../deploy.md). Support a collector-only first apply before the web milestone, then opt in to the editor and later the public site. Keep schedules disabled by default. Test each stage independently, including that the collector needs no web ZIP, DNS, Cloudflare token or model key. The list below describes the final configuration.
 
