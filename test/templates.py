@@ -8,7 +8,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
-from storage_helpers import enable, reopen, wait_saved, PASSPHRASE
+from storage_helpers import load_fixture, reopen, wait_saved, PASSPHRASE
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(f"http://127.0.0.1:{server.server_port}")
-    enable(t)
+    load_fixture(t)
     t.fill("[data-path=full]", "Jordan Reed")
     t.click("#templates")
     assert t.locator(".layoutCard").count() == 15

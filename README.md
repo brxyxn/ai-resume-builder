@@ -8,16 +8,16 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 
 ## Write and review
 
-- The first visit shows a fictional example. Click the document title to rename it or start fresh. Starting over erases the current resume and job posting.
+- Upload a PDF or DOCX, paste text or start from scratch. Review your profile, choose a career stage for MIT-inspired template recommendations, then optionally configure AI and encrypted storage. Explore the demo opens a temporary sample. Create my profile discards demo changes.
 - **Session only** is the default. Changes disappear on reload or close unless you enable encrypted storage.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
 
 ## Private local storage
 
-Click **Session only** in the header to opt into saving one résumé in this browser profile on this site. Choose a unique passphrase of at least 12 characters. Check the separate job option to include the current posting, AI review and recommendation progress. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
+Open **Preferences → Storage and privacy** to opt into saving one résumé in this browser profile on this site. Choose a unique passphrase of at least 12 characters. Check the separate job option to include the current posting, AI review and recommendation progress. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
 
-Wait for **Résumé saved** or **Saved securely** before leaving. Click the storage status to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
+Wait for **Résumé saved** or **Saved securely** before leaving. Open **Preferences → Storage and privacy** to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
 
 Older unencrypted data stays untouched until you explicitly migrate or delete it. Migration verifies the encrypted copy before removing the old record. Close older Folio tabs first. If both records exist, unlock and review the encrypted copy before deleting the old one in storage settings.
 
@@ -49,7 +49,7 @@ The confirmed fields become a local baseline alongside the editable copy. The po
 
 ## Optional AI
 
-In **AI settings**, select OpenAI or Claude and enter your own API key with permission to list models. For an OpenAI-compatible server on this device, choose Local and specify a base URL or full chat completions URL, such as http://127.0.0.1:11434 for Ollama. The local API key is optional. The server must support listing models at the corresponding /models endpoint. Allow the app origin in the model server's CORS configuration. Browser local network permissions may be required.
+In **Preferences → AI settings**, select OpenAI or Claude and enter your own API key with permission to list models. For an OpenAI-compatible server on this device, choose Local and specify a base URL or full chat completions URL, such as http://127.0.0.1:11434 for Ollama. The local API key is optional. The server must support listing models at the corresponding /models endpoint. Allow the app origin in the model server's CORS configuration. Browser local network permissions may be required.
 
 Choose **Load models**. Type to filter by model ID, then press Enter to select the first match or use the arrow keys to highlight another result. You can also tap a result. Choose **Use provider** to confirm. Editing the key, endpoint or provider clears the list. A listed model may still lack chat support or generation access. If generation fails, try another listed chat model.
 
@@ -65,7 +65,7 @@ Run Ollama on the computer where you open Folio. Check that [the model list](htt
 
 The browser also needs permission for the Folio site to access Ollama. Allow local network access for that site when prompted. Set `OLLAMA_ORIGINS` to the exact trusted site origin, including the scheme and any non-default port. For production use `https://resume-builder.xyx.dev`. Avoid wildcards and keep Ollama on loopback. If other origins are already configured, keep them in a comma-separated list.
 
-1. Open **AI settings → Local → Set up Ollama**. Follow the instructions for your installation and fully restart Ollama. See [Ollama’s configuration guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
+1. Open **Preferences → AI settings → Local → Set up Ollama**. Follow the instructions for your installation and fully restart Ollama. See [Ollama’s configuration guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
 2. Choose **Load models**. This checks the server’s model list without sending résumé content. A successful list request does not verify that a model can generate text.
 3. Select an installed chat model and choose **Use provider**. Test a short rewrite. Review the outgoing text before sending it.
 

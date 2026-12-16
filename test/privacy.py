@@ -7,7 +7,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
-from storage_helpers import enable, unlock, wait_saved, PASSPHRASE
+from storage_helpers import start_blank, enable, unlock, wait_saved, PASSPHRASE
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -24,6 +24,7 @@ with sync_playwright() as p:
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.clock.install()
     t.goto(f"http://127.0.0.1:{server.server_port}")
+    start_blank(t)
     t.on("dialog", lambda d: d.accept())
     t.fill("[data-path=full]", "Private Example")
     t.click("[data-tab=job]")
@@ -32,7 +33,8 @@ with sync_playwright() as p:
     enable(t, jobs=False)
     raw = t.evaluate("JSON.stringify(localStorage)")
     assert all(x not in raw for x in ["Private", PASSPHRASE, "Alex Morgan"])
-    t.click("#saved")
+    t.click("#preferences")
+    t.click("#storage")
     t.click("#lock")
     t.wait_for_selector("#unlock")
     assert "Private Example" not in t.inner_text("body")
@@ -43,7 +45,8 @@ with sync_playwright() as p:
     unlock(t)
     assert t.input_value("[data-path=full]") == "Private Example"
     assert t.input_value("#posting") == ""
-    t.click("#saved")
+    t.click("#preferences")
+    t.click("#storage")
     t.click("#changePass")
     t.fill("#currentPass", PASSPHRASE)
     new = "a second unique test password"
@@ -58,9 +61,10 @@ with sync_playwright() as p:
     t.wait_for_selector("#privacyError:not(:empty)")
     unlock(t, new)
     assert t.input_value("[data-path=full]") == "Private Example"
-    t.click("#saved")
+    t.click("#preferences")
+    t.click("#storage")
     t.click("#erase")
-    t.wait_for_selector("#saved:has-text('Session only')")
+    t.wait_for_selector("#scratch")
     assert t.evaluate("localStorage.length") == 0
     t.evaluate("""async()=>{
         const {example}=await import('./resume.js');
@@ -80,7 +84,8 @@ with sync_playwright() as p:
     enable(t)
     assert t.evaluate("Object.keys(localStorage)") == ["folio-vault-v1"]
     assert t.input_value("#posting") == "Job text"
-    t.click("#saved")
+    t.click("#preferences")
+    t.click("#storage")
     t.uncheck("#saveJobs")
     t.click("#privacy .primary")
     t.wait_for_selector("#privacy", state="hidden")
@@ -98,9 +103,10 @@ with sync_playwright() as p:
     t.reload()
     unlock(t)
     assert t.input_value("[data-path=full]") == "First tab"
-    t.click("#saved")
+    t.click("#preferences")
+    t.click("#storage")
     t.click("#erase")
-    other.wait_for_selector("#saved:has-text('Session only')")
+    other.wait_for_selector("#scratch")
     assert other.input_value("[data-path=full]") != "Stale tab"
     assert not errors, errors
     print("Privacy checks passed")

@@ -1106,8 +1106,39 @@ dialog:has(#draft) {
   background: var(--soft);
   padding: 6px 10px;
 }
-#saved:hover {
+#preferencesPanel {
+  position: fixed;
+  inset: 64px 2.35vw auto auto;
+  margin: 0;
+  padding: 6px;
+  background: white;
   color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(15 23 42 / 12%);
+}
+#preferencesPanel button {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 12px;
+  font-size: 14px;
+  gap: 12px;
+}
+@media (max-width: 630px) {
+  #preferencesPanel {
+    inset: 52px 4vw auto auto;
+  }
+}
+@supports (top: anchor(bottom)) {
+  #preferences {
+    anchor-name: --preferences;
+  }
+  #preferencesPanel {
+    position-anchor: --preferences;
+    top: calc(anchor(bottom) + 6px);
+    right: clamp(8px, anchor(right), 100vw - 215px);
+  }
 }
 #privacy .choice {
   display: flex;

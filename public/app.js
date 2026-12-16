@@ -1,3 +1,4 @@
+import { onboarding } from "./onboarding.js";
 import { privacy } from "./privacy.js";
 import { gallery, arrange } from "./gallery.js";
 import {
@@ -23,7 +24,7 @@ import { modelPicker } from "./model-picker.js";
 import { dashboard } from "./dashboard.js";
 import { extract } from "./documents.js";
 import { parseResume, modelResume, schemas } from "./import.js";
-import { blank, example, professional, scores } from "./resume.js";
+import { blank, professional, scores } from "./resume.js";
 import { defaults, ask, localURL, discoverModels } from "./ai.js";
 import { preview } from "./preview.js";
 const $ = (s) => document.querySelector(s);
@@ -39,7 +40,7 @@ const escape = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-let r = structuredClone(example);
+let r = blank();
 let config, toastTimer, request;
 const modal = $("#modal");
 function toast(text) {
@@ -201,71 +202,66 @@ function fields(group, index, source = r) {
   return '<div class="grid">' + html + "</div>";
 }
 function render(opened = ["personal", "summary"]) {
-  $("#edit").innerHTML =
-    ["personal", ...orderFor(r)]
-      .map((id) => {
-        if (extras.includes(id)) {
-          const data = r.sections?.[id] ?? { title: labels[id], body: "" };
-          return `<details id="section-${id}" ${opened.includes(id) ? "open" : ""}><summary>${icon("align-left")}<span class="spacer">${escape(heading(r, id))}</span>${icon("chevron-down")}</summary>
+  $("#edit").innerHTML = ["personal", ...orderFor(r)]
+    .map((id) => {
+      if (extras.includes(id)) {
+        const data = r.sections?.[id] ?? { title: labels[id], body: "" };
+        return `<details id="section-${id}" ${opened.includes(id) ? "open" : ""}><summary>${icon("align-left")}<span class="spacer">${escape(heading(r, id))}</span>${icon("chevron-down")}</summary>
         <label>Section name<input maxlength="65" data-path="sections.${id}.title" value="${escape(data.title)}"></label>
         <label>${labels[id]} entries<textarea rows="5" data-path="sections.${id}.body" placeholder="${escape(hints[id])}">${escape(data.body)}</textarea></label>
         <p>Use a new line for each entry. Write a heading and date separated by “ | ” or start a bullet with “- ”.</p>
         <button data-drop="${id}" class="removeSection">Remove section</button></details>`;
-        }
-        const [title, symbol] = groups[id];
-        const multiple = Array.isArray(r[id]);
-        let content = multiple
-          ? r[id]
-              .map(
-                (x, i) =>
-                  '<div class="entry"><div class="row"><b>' +
-                  escape(
-                    x.role ||
-                      x.degree ||
-                      (id === "education" ? "Education" : "Position") +
-                        " " +
-                        (i + 1),
-                  ) +
-                  '</b><button aria-label="Remove entry" data-remove="' +
-                  id +
-                  "." +
-                  i +
-                  '">' +
-                  icon("trash-2") +
-                  "</button></div>" +
-                  fields(id, i) +
-                  "</div>",
-              )
-              .join("") +
-            '<button class="outline add" data-add="' +
-            id +
-            '">' +
-            icon("plus") +
-            "Add " +
-            (id === "education" ? "education" : "position") +
-            "</button>"
-          : fields(id);
-        return (
-          '<details id="section-' +
+      }
+      const [title, symbol] = groups[id];
+      const multiple = Array.isArray(r[id]);
+      let content = multiple
+        ? r[id]
+            .map(
+              (x, i) =>
+                '<div class="entry"><div class="row"><b>' +
+                escape(
+                  x.role ||
+                    x.degree ||
+                    (id === "education" ? "Education" : "Position") +
+                      " " +
+                      (i + 1),
+                ) +
+                '</b><button aria-label="Remove entry" data-remove="' +
+                id +
+                "." +
+                i +
+                '">' +
+                icon("trash-2") +
+                "</button></div>" +
+                fields(id, i) +
+                "</div>",
+            )
+            .join("") +
+          '<button class="outline add" data-add="' +
           id +
-          '" ' +
-          (opened.includes(id) ? "open" : "") +
-          "><summary>" +
-          icon(symbol) +
-          title +
-          (multiple ? '<span class="count">' + r[id].length + "</span>" : "") +
-          '<span class="spacer"></span>' +
-          icon("chevron-down") +
-          "</summary>" +
-          content +
-          "</details>"
-        );
-      })
-      .join("") +
-    '<button class="new" id="new">' +
-    icon("file-plus-2") +
-    "Start a new resume</button>";
-  $("#new").onclick = newResume;
+          '">' +
+          icon("plus") +
+          "Add " +
+          (id === "education" ? "education" : "position") +
+          "</button>"
+        : fields(id);
+      return (
+        '<details id="section-' +
+        id +
+        '" ' +
+        (opened.includes(id) ? "open" : "") +
+        "><summary>" +
+        icon(symbol) +
+        title +
+        (multiple ? '<span class="count">' + r[id].length + "</span>" : "") +
+        '<span class="spacer"></span>' +
+        icon("chevron-down") +
+        "</summary>" +
+        content +
+        "</details>"
+      );
+    })
+    .join("");
   $("#posting").value = r.posting;
   counts();
 }
@@ -355,20 +351,6 @@ function go(id) {
     .querySelector("input,textarea,button")
     ?.focus({ preventScroll: true });
 }
-function newResume() {
-  if (
-    confirm(
-      "Replace this resume, job review and job description with a blank one? This also replaces the saved copy if saving is enabled.",
-    )
-  ) {
-    r = blank();
-    $("#results").replaceChildren();
-    save();
-    render();
-    modal.close();
-    go("personal");
-  }
-}
 function updateLayout(key) {
   render(opened());
   save();
@@ -394,14 +376,13 @@ $("#rename").onclick = () => {
     "Resume settings",
     '<label>Resume name<input id="name" maxlength="70" value="' +
       escape(r.name) +
-      '"></label><p>Use the storage control in the header to manage encrypted saving.</p><div class="actions"><button class="primary" id="update">Save name</button><button id="reset">Start a new resume</button></div>',
+      '"></label><p>Open Preferences → Storage and privacy to manage encrypted saving.</p><div class="actions"><button class="primary" id="update">Save name</button></div>',
   );
   $("#update").onclick = () => {
     r.name = $("#name").value.trim() || "Untitled resume";
     save();
     modal.close();
   };
-  $("#reset").onclick = newResume;
 };
 $("#posting").oninput = (e) => {
   r.posting = e.target.value;
@@ -496,6 +477,19 @@ function audit() {
   all("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   $("#returnJob").onclick = () => tab("job");
 }
+const preferences = $("#preferencesPanel");
+preferences.addEventListener(
+  "click",
+  (event) => {
+    if (
+      preferences.hidePopover &&
+      preferences.matches(":popover-open") &&
+      event.target.closest("button")
+    )
+      preferences.hidePopover();
+  },
+  true,
+);
 $("#settings").onclick = () => settings();
 function settings(after) {
   open(
@@ -830,7 +824,7 @@ function loadResume(resume) {
   refresh();
 }
 loadResume(r);
-const persist = privacy({
+const { save: persist, stored } = privacy({
   open,
   read: () => r,
   replace: loadResume,
@@ -839,6 +833,17 @@ const persist = privacy({
     config = null;
     request?.abort();
   },
+});
+const setup = onboarding({
+  stored,
+  read: () => r,
+  load: loadResume,
+  open,
+  updateLayout,
+  icon,
+  bindImport,
+  provider: () => config?.provider,
+  cancel: () => request?.abort(),
 });
 document.fonts.ready.then(() => preview(r));
 
@@ -859,6 +864,9 @@ function pickDocument() {
     <button id="parse" class="primary">Review text</button>
     <p role="status" id="status"></p>`,
   );
+  bindImport();
+}
+function bindImport() {
   $("#choose").onclick = () => $("#file").click();
   $("#file").onchange = (e) => loadFile(e.target.files[0]);
   $("#parse").onclick = () => draftFrom($("#paste").value);
@@ -930,6 +938,7 @@ function draftFrom(text, file, ocr, force) {
     file?.name.replace(/\.[^.]+$/, "").slice(0, 70) ||
     draft.full ||
     "Imported résumé";
+  if ($("#setup #choose")) return setup.imported({ draft, text, ocr });
   showDraft({ draft, text, file, ocr, force });
 }
 

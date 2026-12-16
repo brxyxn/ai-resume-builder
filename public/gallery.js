@@ -130,8 +130,14 @@ function fictional(layout, template) {
 }
 
 const $ = (s) => document.querySelector(s);
-export function gallery(r, open, apply) {
-  let stage = "All stages",
+export function gallery(
+  r,
+  open,
+  apply,
+  recommended = "All stages",
+  personal = false,
+) {
+  let stage = recommended,
     theme = r.template,
     scroll = 0;
   const observer = new ResizeObserver((entries) => {
@@ -172,6 +178,11 @@ export function gallery(r, open, apply) {
         card.dataset.layout = item.id;
         card.setAttribute("aria-pressed", current(r) === item);
         card.innerHTML = `<div class="mat"><div class="paper" aria-hidden="true"></div></div><b>${item.name}</b><small>${current(r) === item ? "Current · " : ""}${item.stage}</small><span>${item.description}</span>`;
+        if (recommended !== "All stages" && item.stage === recommended) {
+          const badge = document.createElement("strong");
+          badge.textContent = "Recommended for you";
+          card.append(badge);
+        }
         cards.append(card);
         paper(card.querySelector(".paper"), fictional(item, theme), true);
         card.onclick = () => {
@@ -197,6 +208,7 @@ export function gallery(r, open, apply) {
  <div class="grid"><label>Preview<select id="sourceChoice"><option>Sample résumé</option><option>My résumé</option></select></label><label>Theme<select id="theme"><option>Classic</option><option>Modern</option><option>Compact</option></select></label></div>
  <div class="mat"><div class="paper"></div></div></div>`,
     );
+    if (personal) $("#sourceChoice").selectedIndex = 1;
     $("#theme").value = theme;
     function draw() {
       theme = $("#theme").value;

@@ -22,7 +22,7 @@ const erase = '<button type="button" id="erase">Delete local data</button>';
 
 export function privacy({ open, read, replace, toast, disconnect }) {
   const modal = $("#modal"),
-    button = $("#saved");
+    indicator = $("#saved");
   let raw,
     legacy,
     credentials,
@@ -35,7 +35,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   let pending = Promise.resolve(),
     revision = 0;
   function status(label) {
-    button.textContent = label;
+    indicator.textContent = label;
     $("#jobPrivacy").textContent =
       credentials && jobs
         ? "Included in encrypted saves"
@@ -45,9 +45,9 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     raw = localStorage.getItem(vaultKey);
     legacy = localStorage.getItem(legacyKey);
   } catch {
-    button.onclick = () =>
+    $("#storage").onclick = () =>
       toast("Local storage unavailable. Changes stay in this tab.");
-    return () => {};
+    return { save() {}, stored: () => false };
   }
   function lock() {
     if (locking || !credentials) return;
@@ -80,7 +80,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     if (e.persisted && credentials) lock();
   });
   window.addEventListener("beforeunload", (e) => {
-    if (!locking && (failed || button.textContent === "Saving…")) {
+    if (!locking && (failed || indicator.textContent === "Saving…")) {
       e.preventDefault();
       e.returnValue = true;
     }
@@ -345,10 +345,10 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       );
     }
   }
-  button.onclick = settings;
+  $("#storage").onclick = settings;
   if (raw !== null || legacy !== null) {
-    status(raw !== null ? "Locked · Unlock" : "Unencrypted data");
+    status(raw !== null ? "Locked" : "Unencrypted data");
     settings();
   } else status("Session only");
-  return save;
+  return { save, stored: () => raw !== null || legacy !== null };
 }

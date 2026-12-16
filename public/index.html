@@ -12,9 +12,10 @@
     <link rel="icon" href="assets/folio.svg" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="layouts.css" />
+    <link rel="stylesheet" href="onboarding.css" />
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body class="settingUp">
     <header>
       <div class="brand">
         <svg
@@ -29,20 +30,31 @@
           /></svg
         >Folio
       </div>
-      <button id="rename" title="Rename or start a new resume">
+      <button id="rename" title="Rename résumé">
         <span></span><i data-i="pencil"></i>
       </button>
       <div class="spacer"></div>
-      <button id="saved" title="Manage local storage" aria-live="polite">
-        Session only
+      <span id="saved" role="status">Session only</span>
+      <button id="preferences" class="outline" popovertarget="preferencesPanel">
+        <i data-i="settings-2"></i>Preferences
       </button>
-      <button id="settings" class="outline">
-        <i data-i="sparkles"></i>AI settings
-      </button>
+      <div id="preferencesPanel" popover role="group" aria-label="Preferences">
+        <button id="settings" aria-haspopup="dialog">
+          <i data-i="sparkles"></i>AI settings
+        </button>
+        <button id="storage" aria-haspopup="dialog">
+          <i data-i="lock-keyhole"></i>Storage and privacy
+        </button>
+      </div>
       <button id="pdf" class="primary">
         <i data-i="download"></i>Export PDF
       </button>
     </header>
+    <div id="setup" role="region" aria-label="Set up Folio"></div>
+    <div id="demoBanner" hidden>
+      <span>Sample résumé · Changes are temporary</span>
+      <button id="createProfile">Create my profile →</button>
+    </div>
     <main>
       <section id="editor">
         <nav aria-label="Workspace">

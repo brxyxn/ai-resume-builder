@@ -7,7 +7,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
-from storage_helpers import enable, reopen
+from storage_helpers import load_fixture, start_blank, reopen
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(f"http://127.0.0.1:{server.server_port}")
-    enable(t)
+    load_fixture(t)
     t.fill("[data-path=full]", "Jordan Reed")
     t.click("[data-tab=job]")
     t.fill(
@@ -80,6 +80,7 @@ with sync_playwright() as p:
     ]:
         t.route(url, mock)
     for provider in ["OpenAI", "Claude", "Local"]:
+        t.click("#preferences")
         t.click("#settings")
         t.select_option("#provider", provider)
         assert t.input_value("#secret") == ""
@@ -235,7 +236,7 @@ with sync_playwright() as p:
     t.click("[data-action=clear]")
     assert not t.inner_text("#results")
     t.click("[data-tab=edit]")
-    t.click("#new")
+    t.fill("[data-path=full]", "")
     assert t.input_value("[data-path=full]") == ""
     reopen(t)
     assert t.input_value("[data-path=full]") == ""
@@ -300,8 +301,8 @@ with sync_playwright() as p:
     assert t.input_value("#draft-skills") == "Python"
     t.click("#cancelImport")
     assert "+14 pts" in t.inner_text("#scores")
-    t.click("#new")
-    assert "Original" not in t.inner_text("#scores")
+    t.fill("[data-path=full]", "")
+    assert "Original" in t.inner_text("#scores")
     assert not errors, errors
     # A second port exercises real browser preflights without a model or API key.
     origin = f"http://127.0.0.1:{server.server_port}"
@@ -338,7 +339,9 @@ with sync_playwright() as p:
         t = b.new_page(viewport={"width": 360, "height": 740}, has_touch=True)
         t.on("pageerror", lambda e: errors.append(str(e)))
         t.goto(origin)
+        start_blank(t)
         t.fill("#summary", "A short summary.")
+        t.click("#preferences")
         t.click("#settings")
         t.select_option("#provider", "Local")
         t.fill("#url", f"http://127.0.0.1:{local.server_port}")
