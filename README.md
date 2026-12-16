@@ -45,13 +45,17 @@ Open **Preferences → Storage and privacy** during setup or in the workspace. B
 
 **Save on this device** requires explicit consent. Anyone with access to your browser profile could read the saved data. Choose **Session only** on a shared computer. Both persistent modes keep data in this browser on this site. Clearing site data deletes the saved workspace.
 
-**Save and protect** locks your workspace on reload or after 15 minutes of inactivity and disconnects AI. Choose an unlock method when enabling protection, or use **Change protection** in an unlocked workspace.
+**Save and protect** locks your workspace on reload or after 30 minutes of inactivity by default. In **Storage and privacy**, choose 5, 15, 30 or 60 minutes under **Lock after inactivity**. This preference is encrypted with your workspace. Each tab tracks its own activity. Choose an unlock method when enabling protection, or use **Change protection** in an unlocked workspace.
 
 - **Passphrase** uses a unique passphrase of at least 12 characters.
 - **Device verification** uses a compatible passkey. Your device may offer Touch ID, Face ID, Windows Hello or a PIN. Create the passkey and then verify it. Both the browser and the passkey provider must support WebAuthn PRF. If setup fails, your previous saved copy stays unchanged. You can still choose passphrase protection.
 - **Add a recovery passphrase** gives you a second way to unlock a device-protected workspace. If you lose the passkey, choose **Use recovery passphrase instead** at unlock. Then choose **Change protection** to set up a replacement. Without recovery, losing access to the passkey can permanently lock you out.
 
-Close the unlock dialog to work temporarily. Unlocking replaces temporary edits. Switching to unencrypted saving requires verification and explicit consent. Your passkey provider may sync passkeys across devices. The workspace stays in this browser. Deleting local data does not remove a passkey from your password manager.
+Choose **Preferences → Lock workspace** to lock all open protected tabs for this site in the same browser profile. Locking disconnects AI and discards temporary job information and any unsaved changes. Wait for saves to finish in each tab first.
+
+When you return, choose **Unlock workspace** or **Continue in a temporary session**. The temporary session starts blank and leaves the saved workspace locked. To return to your saved résumés, open **Preferences → Storage and privacy** and unlock. Folio asks before replacing temporary edits.
+
+Switching to unencrypted saving requires verification and explicit consent. Your passkey provider may sync passkeys across devices. The workspace stays in this browser. Deleting local data does not remove a passkey from your password manager.
 
 Wait for **Saved locally** (unencrypted), **Résumé saved** or **Saved securely** (encrypted) before leaving. If saving fails, copy your edits before leaving or locking. Switching to **Session only** deletes the saved copy after confirmation and keeps your work in this tab. **Delete local data** also discards this tab’s edits.
 

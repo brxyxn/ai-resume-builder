@@ -111,3 +111,19 @@ test("removing protection needs both consent and the correct passphrase", async 
     /private job|private credential|a test passphrase/,
   );
 });
+
+test("lock preferences stay encrypted and invalid intervals cannot replace a saved copy", async () => {
+  const { open, storage } = fixture();
+  const password = "a test passphrase";
+  const key = await derive(password);
+  await open().save(library, { mode: "protected", key, idleMinutes: 5 });
+  const before = storage.getItem();
+  assert.doesNotMatch(before, /idleMinutes/);
+  assert.equal((await open().unlock(password)).idleMinutes, 5);
+  for (const idleMinutes of [0, 999, "5", null]) {
+    await assert.rejects(
+      open().save(library, { mode: "protected", key, idleMinutes }),
+    );
+    assert.equal(storage.getItem(), before);
+  }
+});

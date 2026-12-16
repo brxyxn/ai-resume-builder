@@ -42,6 +42,14 @@ with sync_playwright() as p:
     t.click("#unlock")
     t.wait_for_selector("#privacyError:not(:empty)")
     assert t.evaluate("JSON.stringify(localStorage)") == raw
+    t.keyboard.press("Escape")
+    assert t.is_visible("#unlock")
+    t.click("#temporary")
+    assert t.inner_text("#saved") == "Temporary session"
+    t.fill("[data-path=full]", "Temporary Example")
+    assert t.evaluate("JSON.stringify(localStorage)") == raw
+    t.click("#preferences")
+    t.click("#storage")
     unlock(t)
     assert t.input_value("[data-path=full]") == "Private Example"
     assert t.input_value("#posting") == ""
@@ -54,7 +62,9 @@ with sync_playwright() as p:
     t.fill("#repeat", new)
     t.click("#privacy .primary")
     t.wait_for_selector("#privacy", state="hidden")
-    t.clock.fast_forward(15 * 60 * 1000 + 1)
+    t.clock.fast_forward(16 * 60 * 1000)
+    assert not t.is_visible("#unlock")
+    t.clock.fast_forward(14 * 60 * 1000 + 1)
     t.wait_for_selector("#unlock")
     t.fill("#currentPass", PASSPHRASE)
     t.click("#unlock")
@@ -63,6 +73,24 @@ with sync_playwright() as p:
     assert t.input_value("[data-path=full]") == "Private Example"
     t.click("#preferences")
     t.click("#storage")
+    assert t.input_value("#idleMinutes") == "30"
+    t.select_option("#idleMinutes", "5")
+    t.click("#enable")
+    t.wait_for_selector("#modal", state="hidden")
+    t.reload()
+    unlock(t, new)
+    t.clock.fast_forward(4 * 60 * 1000)
+    t.fill("[data-path=full]", "Reset timer")
+    wait_saved(t)
+    t.clock.fast_forward(2 * 60 * 1000)
+    assert not t.is_visible("#unlock")
+    t.clock.fast_forward(3 * 60 * 1000 + 1)
+    t.wait_for_selector("#unlock")
+    unlock(t, new)
+    assert t.input_value("[data-path=full]") == "Reset timer"
+    t.click("#preferences")
+    t.click("#storage")
+    assert t.input_value("#idleMinutes") == "5"
     t.click("#erase")
     t.wait_for_selector("#scratch")
     assert t.evaluate("localStorage.length") == 0
@@ -96,6 +124,17 @@ with sync_playwright() as p:
     assert t.input_value("#posting") == ""
     other = t.context.new_page()
     other.goto(t.url)
+    unlock(other)
+    other.click("#preferences")
+    other.click("#settings")
+    other.wait_for_selector("#provider")
+    t.click("#preferences")
+    t.click("#lockWorkspace")
+    t.wait_for_selector("#unlock")
+    other.wait_for_selector("#unlock")
+    assert "Stored profile" not in other.inner_text("body")
+    assert other.evaluate("localStorage.length") == 1
+    unlock(t)
     unlock(other)
     t.fill("[data-path=full]", "First tab")
     wait_saved(t)

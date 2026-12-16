@@ -2,6 +2,9 @@ import { unlockDevice } from "./device.js";
 import { saveLibrary, restoreLibrary } from "./library.js";
 import { vaultKey, derive, seal, decrypt } from "./vault.js";
 
+export const lockIntervals = [5, 15, 30, 60];
+export const defaultInterval = 30;
+
 // One slot makes replacement atomic, even when storage is full. The key
 // versions the container. The library inside has its own schema version.
 export function workspaceStorage(
@@ -64,7 +67,14 @@ export function workspaceStorage(
     const data = await decrypt(key, source);
     assertCurrent();
     if (source !== raw) throw new Error("Workspace changed during unlock.");
-    return { key, library: restoreLibrary(data), jobs: data.jobs };
+    return {
+      key,
+      library: restoreLibrary(data),
+      jobs: data.jobs,
+      idleMinutes: lockIntervals.includes(data.idleMinutes)
+        ? data.idleMinutes
+        : defaultInterval,
+    };
   }
 
   function loadPlain() {
@@ -76,7 +86,14 @@ export function workspaceStorage(
 
   async function save(
     library,
-    { mode: target, jobs = false, key, consent = false, password } = {},
+    {
+      mode: target,
+      jobs = false,
+      key,
+      consent = false,
+      password,
+      idleMinutes = defaultInterval,
+    } = {},
   ) {
     if (target === "session") return;
     const expected = raw;
@@ -86,7 +103,9 @@ export function workspaceStorage(
     const data = saveLibrary(library, jobs);
     restoreLibrary(data);
     if (target === "protected" && key) {
-      await replace(await seal(key, data), expected);
+      if (!lockIntervals.includes(idleMinutes))
+        throw new Error("Choose a valid lock interval.");
+      await replace(await seal(key, { ...data, idleMinutes }), expected);
     } else if (target === "plain" && consent === true) {
       if (current === "protected") {
         await unlock(password);
