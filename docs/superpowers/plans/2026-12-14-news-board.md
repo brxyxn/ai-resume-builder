@@ -168,8 +168,8 @@ Behaviour: no pending articles → record run `status="empty"`, **no model call*
 
 - [x] **Step 1:** Build the home page (brand "simplifAId", "Just in" list, two days of story cards with headline, topic tag, summary, "Why it matters", time, collapsed `<details>` "Sources (n)", "Load older days" button) and a story page. Mobile first. Realistic sample content.
 - [x] **Step 2:** Render both pages in Chrome at mobile and desktop widths and save screenshots in `docs/mockups/previews/`.
-- [ ] **Step 3: STOP. Ask the owner to approve or change the mockups.** Do not start Task 9 until they approve. Record the approved version in a commit.
-- [ ] **Step 4: Commit** `docs: approved board mockups`.
+- [x] **Step 3:** Owner approved the slate and charcoal mockups on 2026-12-15.
+- [x] **Step 4: Commit** `docs: approved board mockups`.
 
 ### Task 9: Board pages
 
