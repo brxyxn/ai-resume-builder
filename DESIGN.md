@@ -28,12 +28,11 @@ list on a shared story page. Preserve visible outlet names and link labels.
 - Self-host Inter Variable. Set the board title at 700 weight, up to 96px
   with optical size 32. Scale to 48px on the smallest screens. Use 16px body
   copy on cards and a larger lead on story pages.
-- Keep the top white with a dark green-black title (#112220). Set the date
-  in deep blue on pale blue (#e6f5ff). Place the near-black news board (#15171a) across
-  the transition to slate (#e2e8f0). Use navy (#0f172a) for the footer
-  and the explanation on the story page.
-- In dark mode, use a continuous charcoal body (#101216) behind the
-  near-black board (#07090b). Keep the slate transition in light mode only.
+- Use a continuous white page in light mode with a dark green-black title
+  (#112220) and near-black board (#15171a). In dark mode, use charcoal
+  (#101216) behind the board (#07090b). Keep the footer #15171a in both
+  themes. Set the date in deep blue on pale blue (#e6f5ff).
+- Reserve navy (#0f172a) for the explanation on the story page.
 - Use #0095f6 for the brand spark, live indicator, Models artwork, footer
   wordmark, story emphasis and closing action. Pair filled blue buttons with
   #15171a text. Use #0066ac for small blue text on light backgrounds and

@@ -12,14 +12,13 @@
   --line: #e5e7eb;
   --bg: #fff;
   --paper: white;
-  --slate: #e2e8f0;
   --tint: #f1f5f9;
   --accent-dark: #0066ac;
   --accent-light: #55baff;
   --hover: var(--accent-dark);
   --accent: #0095f6;
   --frame: #15171a;
-  --navy: #0f172a;
+  --footer: #15171a;
   color-scheme: light;
 }
 :root.night {
@@ -195,9 +194,6 @@ header .wrap {
   color: var(--dim);
   font-size: clamp(17px, 1.75vw, 24px);
   line-height: 1.5;
-}
-:root:not(.night) .home {
-  background: linear-gradient(var(--bg) 0 565px, var(--slate) 565px);
 }
 .board {
   display: grid;
@@ -516,7 +512,7 @@ footer a:focus-visible {
   margin-left: 10px;
 }
 footer {
-  background: var(--navy);
+  background: var(--footer);
   margin-top: 72px;
   color: #cbd5e1;
   padding: 42px 5%;
