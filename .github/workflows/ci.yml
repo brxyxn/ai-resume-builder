@@ -51,4 +51,5 @@ jobs:
           python test/tour.py
           python test/browser.py
           python test/privacy.py
+          python test/device.py
           python test/templates.py

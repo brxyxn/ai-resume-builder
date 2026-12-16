@@ -1295,3 +1295,13 @@ dialog:has(#draft) {
 #privacyError:empty {
   display: none;
 }
+
+#protectionChoices legend {
+  padding: 0 0 8px;
+  font-weight: 600;
+}
+#protectionChoices .choice:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+  background: var(--soft);
+}

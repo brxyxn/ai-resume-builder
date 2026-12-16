@@ -119,13 +119,13 @@ export function restore(data) {
   return { ...blank(), ...resume, posting: posting ?? "", review };
 }
 
-function encode(bytes) {
+export function encode(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 8192)
     s += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(s);
 }
-const decode = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const decode = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 export async function derive(
   password,
   salt = encode(crypto.getRandomValues(new Uint8Array(16))),
@@ -148,15 +148,24 @@ export async function derive(
   );
   return { key, salt };
 }
+function cipher(credentials, iv) {
+  const algorithm = { name: "AES-GCM", iv };
+  if (credentials.device)
+    algorithm.additionalData = encoder.encode(
+      JSON.stringify([credentials.salt, credentials.device]),
+    );
+  return algorithm;
+}
 export async function seal(credentials, data) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    cipher(credentials, iv),
     credentials.key,
     encoder.encode(JSON.stringify(data)),
   );
   return JSON.stringify({
     salt: credentials.salt,
+    device: credentials.device,
     iv: encode(iv),
     ciphertext: encode(new Uint8Array(encrypted)),
   });
@@ -164,7 +173,7 @@ export async function seal(credentials, data) {
 export async function decrypt(credentials, raw) {
   const { iv, ciphertext } = JSON.parse(raw);
   const bytes = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: decode(iv) },
+    cipher(credentials, decode(iv)),
     credentials.key,
     decode(ciphertext),
   );
