@@ -186,6 +186,54 @@ with sync_playwright() as p:
     unlock(t)
     assert t.input_value("#section-research textarea") == "Studied networks"
     assert "Original" in t.inner_text("#scores")
+    # A failed second request can be retried without resending the first.
+    t = b.new_page(viewport={"width": 375, "height": 800})
+    t.on("pageerror", lambda e: errors.append(str(e)))
+    t.set_default_timeout(10000)
+    intro = "Pat Jones\n" + "Some text\n" * 160
+    rest = "Research\nStudied networks\n" + "More text\n" * 140
+    requests = []
+
+    def local(route):
+        req = route.request
+        if req.method == "GET":
+            return route.fulfill(json={"data": [{"id": "qwen3:8b"}]})
+        fragment = json.loads(req.post_data_json["messages"][-1]["content"])["text"]
+        requests.append(fragment)
+        answer = {"full": "Pat Jones", "sections": {"research": "Studied networks"}}
+        reason = "length" if len(requests) in (1, 3, 6) else "stop"
+        route.fulfill(json={"choices": [{"finish_reason": reason,
+            "message": {"content": json.dumps(answer)}}]})
+
+    t.route("http://127.0.0.1:11434/**", local)
+    t.goto(f"http://127.0.0.1:{server.server_port}")
+    for attempt in range(2):
+        t.click("#setup details summary")
+        t.fill("#paste", intro + rest)
+        t.click("#parse")
+        t.click("#buildAI")
+        if not attempt:
+            t.select_option("#provider", "Local")
+            t.click("#loadModels")
+            t.click("#model-option-0")
+            t.click("#connect")
+            assert not requests
+            t.click("#sendImport")
+            t.wait_for_selector("#message:text('token limit')")
+        t.click("#splitImport")
+        t.wait_for_selector("#message:text('Part 2 of 2 failed')")
+        if attempt:
+            t.click("#partialImport")
+            assert "Partial AI extraction" in t.inner_text("#setup")
+            assert not t.locator("#section-research").count()
+        else:
+            t.click("#splitImport")
+            t.wait_for_selector("#career")
+            assert requests == [(intro + rest).strip(), intro.strip(), rest.strip(), rest.strip()]
+            assert t.input_value("#section-research textarea") == "Studied networks"
+            t.once("dialog", lambda dialog: dialog.accept())
+            t.click("#setupBack")
+    assert t.input_value("[data-path=full]") == "Pat Jones"
     assert not errors, errors
     print("Onboarding passed")
     b.close()

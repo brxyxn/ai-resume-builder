@@ -127,7 +127,14 @@ export function onboarding({
       profile();
     }
     $("#buildAI").onclick = () =>
-      assist({ text }, (draft) => accept(draft, "AI extraction"));
+      assist({ text }, (draft, partial) =>
+        accept(
+          draft,
+          partial
+            ? "Partial AI extraction · Check for missing entries"
+            : "AI extraction",
+        ),
+      );
     $("#buildLocal").onclick = () => {
       const draft = parseResume(text);
       if (draft.experience.length + draft.education.length > 100) {

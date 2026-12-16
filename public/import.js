@@ -242,3 +242,79 @@ export function modelResume(output, source) {
     throw Error("No matching fields returned. Review the local extraction.");
   return r;
 }
+
+// Keep headings with their section and prefer breaking between entries.
+export function resumeParts(text) {
+  text = text.trim();
+  const parts = [];
+  const limit = 2400;
+  while (text.length > limit) {
+    const window = text.slice(0, limit);
+    const breaks = [...window.matchAll(/\n(?=\S)/g)]
+      .map((m) => m.index + 1)
+      .filter((i) => i >= limit / 2);
+    const boundary = breaks
+      .filter((i) => {
+        const next = window.slice(i).split(/[\n:]/, 1)[0].trim().toLowerCase();
+        return (
+          window[i - 2] === "\n" ||
+          extras.includes(next) ||
+          Object.values(headings).some((pattern) => pattern.test(next)) ||
+          Object.values(labels).some((label) => label.toLowerCase() === next)
+        );
+      })
+      .pop();
+    let end = boundary || breaks.pop() || window.lastIndexOf(" ");
+    if (end < limit / 2) end = limit;
+    if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+    const part = text.slice(0, end).trim();
+    if (part) parts.push(part);
+    text = text.slice(end).trimStart();
+  }
+  if (text) parts.push(text);
+  return parts;
+}
+
+export function combineParts(parts) {
+  const merged = blank();
+  for (const part of parts) {
+    for (const key of [
+      "full",
+      "title",
+      "email",
+      "phone",
+      "location",
+      "website",
+    ])
+      merged[key] ||= part[key];
+    for (const key of ["summary", "skills"]) {
+      const separator = key === "skills" ? ", " : "\n";
+      merged[key] = [
+        ...new Set(
+          [merged[key], part[key]]
+            .flatMap((value) => value.split(separator))
+            .filter(Boolean),
+        ),
+      ].join(separator);
+    }
+    for (const key of Object.keys(schemas)) {
+      for (const row of part[key]) {
+        if (
+          !merged[key].some((existing) =>
+            Object.keys(row).every((k) => existing[k] === row[k]),
+          )
+        )
+          merged[key].push(row);
+      }
+    }
+    for (const [key, section] of Object.entries(part.sections || {})) {
+      merged.sections ??= {};
+      const prior = merged.sections[key]?.body || "";
+      merged.sections[key] = {
+        title: labels[key],
+        body: [prior, section.body].filter(Boolean).join("\n"),
+      };
+    }
+  }
+  return merged;
+}

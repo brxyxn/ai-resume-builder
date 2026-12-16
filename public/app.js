@@ -31,6 +31,8 @@ import {
   modelResume,
   schemas,
   extractionInstruction,
+  resumeParts,
+  combineParts,
 } from "./import.js";
 import { blank, professional, scores } from "./resume.js";
 import { defaults, ask, localURL, discoverModels } from "./ai.js";
@@ -990,7 +992,7 @@ function showDraft(state) {
   open(
     "Review import",
     `
-    <p>${ocr ? "English OCR used. Check names and numbers carefully. " : ""}Verify all fields, especially employer, role and dates. Amber highlights empty fields and fields that need extra review. Only the fields below will be saved.</p>
+    <p>${state.partial ? "Partial extraction. Check missing entries against your document. " : ""}${ocr ? "English OCR used. Check names and numbers carefully. " : ""}Verify all fields, especially employer, role and dates. Amber highlights empty fields and fields that need extra review. Only the fields below will be saved.</p>
     <div id="estimate"></div>
     <details id="source"><summary>Extracted text</summary><pre>${escape(text)}</pre></details>
     <div class="actions">
@@ -1103,6 +1105,8 @@ function showDraft(state) {
 function assist(state, acceptProfile) {
   const configure = () => settings(() => assist(state, acceptProfile));
   if (!config) return configure();
+  const parts = resumeParts(state.text);
+  const completed = [];
   open(
     "Extract with AI",
     `
@@ -1110,7 +1114,11 @@ function assist(state, acceptProfile) {
     <button id="changeProvider">Change AI settings</button>
     <pre>${escape(state.text)}</pre>
     <p id="message" role="status"></p>
-    <div class="actions"><button id="sendImport" class="primary">Send and extract</button><button id="back">Back to review</button></div>`,
+    ${parts.length > 1 ? `<p id="splitNote">For smaller models, send ${parts.length} shorter requests in sequence. This may cost more. Check entries that span parts.</p>` : ""}
+    <div class="actions"><button id="sendImport" class="primary">Send and extract</button>
+    <button class="outline" id="splitImport" ${parts.length > 1 ? "" : "hidden"}>Send in ${parts.length} parts</button>
+    <button id="partialImport" hidden>Review partial results</button>
+    <button id="back">Back to review</button></div>`,
   );
   $("#changeProvider").hidden = !acceptProfile;
   $("#changeProvider").onclick = configure;
@@ -1120,52 +1128,81 @@ function assist(state, acceptProfile) {
     if (acceptProfile) return modal.close();
     showDraft(state);
   };
-  $("#sendImport").onclick = async () => {
-    const controller = (request = new AbortController());
-    const timer = setTimeout(() => controller.abort(), 90000);
-    const send = $("#sendImport");
-    send.disabled = true;
-    $("#changeProvider").disabled = true;
-    $("#back").textContent = "Cancel";
-    $("#message").textContent = "Matching fields…";
-    try {
-      const output = await ask(
-        config,
-        extractionInstruction,
-        { text: state.text },
-        controller.signal,
-      );
-      if (!modal.open || !send.isConnected || request !== controller) return;
-      controller.signal.throwIfAborted();
-      const result = modelResume(output, state.text);
-      if (acceptProfile) {
-        modal.close();
-        acceptProfile(result);
-        return;
-      }
-      const { name, template, posting } = state.draft;
-      state.draft = {
-        ...result,
-        name,
-        template,
-        posting,
-      };
-      showDraft(state);
-    } catch (err) {
-      if (!modal.open || request !== controller || !send.isConnected) return;
-      $("#message").textContent = controller.signal.aborted
-        ? "Extraction timed out. Retry or go back to use local extraction."
-        : err instanceof SyntaxError
-          ? "Invalid model response. Try again or review the local extraction."
-          : err.message;
-      send.disabled = false;
-      send.textContent = "Retry extraction";
-      $("#changeProvider").disabled = false;
-      $("#back").textContent = acceptProfile
-        ? "Back to options"
-        : "Back to review";
-    } finally {
-      clearTimeout(timer);
+  function reviewResult(result, partial = false) {
+    if (acceptProfile) {
+      modal.close();
+      acceptProfile(result, partial);
+      return;
     }
-  };
+    const { name, template, posting } = state.draft;
+    state.draft = { ...result, name, template, posting };
+    state.partial = partial;
+    showDraft(state);
+  }
+  const send = $("#sendImport");
+  const split = $("#splitImport");
+  const partial = $("#partialImport");
+  const message = $("#message");
+  const back = $("#back");
+  const backLabel = back.textContent;
+  send.onclick = () => run([state.text]);
+  split.onclick = () => run(parts);
+  partial.onclick = () => reviewResult(combineParts(completed), true);
+
+  async function run(inputs) {
+    send.disabled = split.disabled = $("#changeProvider").disabled = true;
+    partial.hidden = true;
+    back.textContent = "Cancel";
+    const multiple = inputs.length > 1;
+    while (completed.length < inputs.length) {
+      const index = completed.length;
+      const text = inputs[index];
+      message.textContent = multiple
+        ? `Extracting part ${index + 1} of ${inputs.length}…`
+        : "Matching fields…";
+      const controller = (request = new AbortController());
+      const timer = setTimeout(
+        () => controller.abort(),
+        config.provider === "Local" ? 300000 : 90000,
+      );
+      const active = () =>
+        modal.open && send.isConnected && request === controller;
+      try {
+        const instruction = multiple
+          ? extractionInstruction +
+            " This is one fragment. Omit missing keys and empty values. Only extract personal details if explicitly identified in this fragment."
+          : extractionInstruction;
+        const output = await ask(
+          config,
+          instruction,
+          { text },
+          controller.signal,
+        );
+        if (!active()) return;
+        controller.signal.throwIfAborted();
+        completed.push(modelResume(output, text));
+      } catch (err) {
+        if (!active()) return;
+        const reason = controller.signal.aborted
+          ? "Extraction timed out. Retry or go back to use local extraction."
+          : err instanceof SyntaxError
+            ? "Invalid model response. Try again or review the local extraction."
+            : err.message;
+        message.textContent = multiple
+          ? `Part ${index + 1} of ${inputs.length} failed. ${reason} ${index} completed. Retry resumes here.`
+          : reason;
+        send.disabled = split.disabled = $("#changeProvider").disabled = false;
+        if (multiple) {
+          send.hidden = index > 0;
+          split.textContent = `Retry from part ${index + 1}`;
+          partial.hidden = !index;
+        } else send.textContent = "Retry extraction";
+        back.textContent = backLabel;
+        return;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    reviewResult(multiple ? combineParts(completed) : completed[0]);
+  }
 }

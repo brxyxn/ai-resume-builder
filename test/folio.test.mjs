@@ -132,3 +132,64 @@ test("AI extracts only known sections and source-backed lines", () => {
     modelResume('{"sections":{"skills":"Studied networks"}}', source),
   );
 });
+
+import { resumeParts, combineParts } from "../public/import.js";
+
+test("split on section boundaries, keep Unicode and merge verified entries", () => {
+  const intro = "Jordan Reed\n" + "Some text\n".repeat(160);
+  const rest = "Research\nStudied networks\n" + "More text\n".repeat(140);
+  assert.deepEqual(resumeParts(intro + rest), [intro.trim(), rest.trim()]);
+  const long = "x".repeat(2399) + "🧑" + "z".repeat(2500);
+  const parts = resumeParts(long);
+  assert.ok(parts.every((p) => p.length <= 2400 && p.isWellFormed()));
+  assert.equal(parts.join(""), long);
+  const first = {
+    ...blank(),
+    full: "Jordan",
+    skills: "SQL",
+    experience: [{ role: "Dev" }],
+    sections: { research: { title: "Research experience", body: "First" } },
+  };
+  const next = {
+    ...first,
+    full: "Other",
+    skills: "SQL, Python",
+    sections: { research: { title: "Research experience", body: "Second" } },
+  };
+  const merged = combineParts([first, next]);
+  assert.equal(merged.full, "Jordan");
+  assert.equal(merged.skills, "SQL, Python");
+  assert.equal(merged.experience.length, 1);
+  assert.equal(merged.sections.research.body, "First\nSecond");
+});
+
+test("distinguish Claude and Qwen truncation from an empty reply", async (t) => {
+  let response;
+  t.mock.method(globalThis, "fetch", async () => Response.json(response));
+  for (const [provider, model] of [
+    ["Claude", "haiku"],
+    ["Local", "qwen3:8b"],
+    ["Local", "qwen3.5"],
+  ]) {
+    const run = () =>
+      ask(
+        { provider, model, key: "mock", endpoint: "http://localhost:11434" },
+        "extract",
+        { text: "Test" },
+      );
+    response =
+      provider === "Claude"
+        ? { stop_reason: "max_tokens", content: [{ type: "text", text: "{" }] }
+        : { choices: [{ finish_reason: "length", message: { content: "" } }] };
+    await assert.rejects(run, /token limit/);
+    response =
+      provider === "Claude"
+        ? { content: [] }
+        : {
+            choices: [
+              { message: { content: "", reasoning_content: "private" } },
+            ],
+          };
+    await assert.rejects(run, /no answer text/);
+  }
+});

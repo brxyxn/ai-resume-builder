@@ -190,12 +190,15 @@ export async function ask(config, instruction, data, signal) {
     ? result.content?.find((x) => x.type === "text")?.text
     : result.choices?.[0]?.message?.content;
   if (
-    !text?.trim() ||
     result.stop_reason === "max_tokens" ||
     result.choices?.[0]?.finish_reason === "length"
   )
     throw Error(
-      "No complete suggestion received. Try a shorter selection or another model.",
+      "The model reached its token limit before finishing. Try a smaller input.",
+    );
+  if (typeof text !== "string" || !text.trim())
+    throw Error(
+      "The model returned no answer text. Check the model settings or retry.",
     );
   return text.trim();
 }

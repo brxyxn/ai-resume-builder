@@ -60,6 +60,8 @@ Use **Import résumé** or drop a PDF or DOCX on that button. You can also paste
 
 Review the extracted text against the fields before replacing your saved résumé. Parsing targets English headings and simple layouts. Tables, columns, unusual job ordering or unsupported sections may need manual corrections. Only mapped fields are saved. Optional AI extraction sends the entire displayed text, including contact information, to the selected provider after confirmation.
 
+For longer résumés, **Send in parts** offers smaller requests in both onboarding and workspace imports. Folio shows the request count before sending. Each part contains up to 2,400 characters and is checked against its own source. Multiple requests can cost more. Local extraction with an AI model allows five minutes per request, hosted models allow 90 seconds. If a part fails, retry from that part or review the completed parts. Closing the dialog clears this progress. Check for missing or split entries before accepting. The standard **Send and extract** option still uses one request.
+
 The confirmed fields become a local baseline alongside the editable copy. The posting has no effect on either ATS score. Score changes are in points. Starting over clears both versions. The original file and raw extraction are never stored by Folio.
 
 ## Optional AI
