@@ -1,4 +1,11 @@
 {
+  "name": "ai-resume-builder",
+  "private": true,
+  "scripts": {
+    "vendor": "sh scripts/vendor.sh",
+    "build": "sh scripts/build.sh"
+  },
+  "type": "module",
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
     "mammoth": "1.13.1",
@@ -6,10 +13,8 @@
     "tesseract.js": "6.0.1",
     "tesseract.js-core": "6.1.2"
   },
-  "name": "folio",
-  "private": true,
-  "scripts": {
-    "vendor": "sh scripts/vendor.sh"
-  },
-  "type": "module"
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.13.0 <27"
+  }
 }

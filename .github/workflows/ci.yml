@@ -21,17 +21,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+
+      - name: Setup Node.js and pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24
-      - run: npm ci --ignore-scripts --omit=optional
+          runtime: node@26.13.0
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --no-optional
+
       - name: Check modules and run unit tests
         run: |
           for file in public/*.js; do node --check "$file"; done
           node --test
       - name: Verify Amplify site contents
         run: |
-          sh scripts/build.sh
+          pnpm build
           diff -r public dist
           test -z "$(find dist -iname '*.pdf' -print -quit)"
       - name: Exercise the app in Chrome
