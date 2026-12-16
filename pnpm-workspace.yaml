@@ -1,0 +1,4 @@
+allowBuilds:
+  tesseract.js: false
+
+strictDepBuilds: true

@@ -1,8 +1,8 @@
 {
   "name": "ai-resume-builder",
   "deploy": {
-    "install": "npm ci --ignore-scripts --omit=optional",
-    "build": "sh scripts/build.sh",
+    "install": "pnpm install --frozen-lockfile --ignore-scripts --no-optional",
+    "build": "pnpm run build",
     "output_directory": "dist"
   },
   "env": {
