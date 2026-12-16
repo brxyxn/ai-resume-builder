@@ -158,7 +158,7 @@ export function workspaceTour({ open, displayTab, togglePreview, toast }) {
       <h3>Where are my résumés?</h3>
       <p>Open My résumés to switch copies or edit your base profile. Session-only edits disappear when you reload.</p>
       <h3>How do I connect AI or save my work?</h3>
-      <p>Open Preferences to configure an AI provider or enable encrypted saving in this browser.</p>`,
+      <p>Open Preferences to configure an AI provider or choose how to save your workspace in this browser.</p>`,
     );
     $("#replayTour").onclick = () => {
       modal.close();

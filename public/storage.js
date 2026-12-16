@@ -71,7 +71,7 @@ export function workspaceStorage(
 
   async function save(
     library,
-    { mode: target, jobs = false, key, consent = false } = {},
+    { mode: target, jobs = false, key, consent = false, password } = {},
   ) {
     if (target === "session") return;
     const expected = raw;
@@ -82,11 +82,12 @@ export function workspaceStorage(
     restoreLibrary(data);
     if (target === "protected" && key) {
       await replace(await seal(key, data), expected);
-    } else if (
-      target === "plain" &&
-      consent === true &&
-      current !== "protected"
-    ) {
+    } else if (target === "plain" && consent === true) {
+      if (current === "protected") {
+        if (!password)
+          throw new Error("Verify your passphrase to remove encryption.");
+        await unlock(password);
+      }
       await replace(
         JSON.stringify({ version: 1, mode: "plain", data }),
         expected,
@@ -105,7 +106,8 @@ export function workspaceStorage(
     keyChanged(event, key) {
       if (event.key !== vaultKey && event.key !== null) return false;
       try {
-        return JSON.parse(storage.getItem(vaultKey)).salt !== key.salt;
+        const record = JSON.parse(storage.getItem(vaultKey));
+        return key ? record.salt !== key.salt : record.mode !== "plain";
       } catch {
         return true;
       }

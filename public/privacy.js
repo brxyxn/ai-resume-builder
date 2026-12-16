@@ -18,6 +18,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     indicator = $("#saved");
   let store,
     credentials,
+    plain = false,
     jobs = false,
     timer,
     deadline,
@@ -28,10 +29,11 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     revision = 0;
   function status(label) {
     indicator.textContent = label;
-    $("#jobPrivacy").textContent =
-      credentials && jobs
-        ? "Included in encrypted saves"
-        : "Job details and review are temporary";
+    $("#jobPrivacy").textContent = jobs
+      ? plain
+        ? "Saved without encryption"
+        : "Included in encrypted saves"
+      : "Job details and review are temporary";
   }
   try {
     store = workspaceStorage();
@@ -41,7 +43,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     return { save() {}, stored: () => false };
   }
   function lock() {
-    if (locking || !credentials) return;
+    if (locking || (!credentials && !plain)) return;
     locking = true;
     document.body.hidden = true;
     document.title = "Folio";
@@ -68,7 +70,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     if (credentials) document.body.hidden = true;
   });
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted && credentials) lock();
+    if (e.persisted && (credentials || plain)) lock();
   });
   window.addEventListener("beforeunload", (e) => {
     if (!locking && (failed || indicator.textContent === "Saving…")) {
@@ -78,24 +80,26 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   });
   // A deletion or key rotation in another tab also ends this unlocked session.
   window.addEventListener("storage", (event) => {
-    if (credentials && store.keyChanged(event, credentials)) lock();
+    if ((credentials || plain) && store.keyChanged(event, credentials)) lock();
   });
   function commit(key, jobs) {
     return store.save(read(), { mode: "protected", key, jobs });
   }
   function saved() {
     failed = false;
-    status(jobs ? "Saved securely" : "Résumé saved");
+    status(plain ? "Saved locally" : jobs ? "Saved securely" : "Résumé saved");
   }
   function save() {
     dirty = true;
-    if (!credentials || locking) return;
+    if ((!credentials && !plain) || locking) return;
     const id = ++revision;
     status("Saving…");
     pending = pending.then(async () => {
       if (id !== revision) return;
       try {
-        await commit(credentials, jobs);
+        if (plain)
+          await store.save(read(), { mode: "plain", jobs, consent: true });
+        else await commit(credentials, jobs);
         if (id === revision) saved();
       } catch (err) {
         failed = true;
@@ -128,9 +132,9 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         await pending;
         if (!crypto.subtle || !navigator.locks)
           throw new Error(
-            "Encrypted storage needs HTTPS or localhost and a compatible browser.",
+            "Local saving needs HTTPS or localhost and a compatible browser.",
           );
-        if ($("#repeat") && $("#pass").value !== $("#repeat").value)
+        if ($("#repeat:enabled") && $("#pass").value !== $("#repeat").value)
           throw new Error("Passphrases don’t match.");
         await submit();
       } catch (err) {
@@ -165,32 +169,98 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         }
       };
   }
-  function settings() {
-    if (credentials) {
-      panel(
-        "Encrypted storage",
-        `
-      <p>Your base profile and all résumés save in this browser. Folio locks after 15 minutes of inactivity or on reload. Temporary job details disappear on lock.</p>
-      ${historyChoice}
-      <div class="actions"><button class="primary">Save preferences</button><button type="button" class="outline" id="lock">Lock now</button></div>
-      <div class="actions"><button type="button" id="changePass">Change passphrase</button>${erase}</div>`,
-        async () => {
-          const include = $("#saveJobs").checked;
+  function preferences() {
+    const current = credentials ? "protected" : plain ? "plain" : "session";
+    panel(
+      "Storage and privacy",
+      `
+      <p>Applies to your profile and all résumés. AI keys stay in memory.</p>
+      <fieldset class="storageModes" aria-label="Storage mode">
+        <label class="choice"><input type="radio" name="mode" id="sessionOnly" value="session"><span>Session only<small>Clear on reload or close.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="savePlain" value="plain"><span>Save on this device<small>Reopen automatically, without encryption.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>Use a passphrase. Lock on reload or after 15 minutes idle.</small></span></label>
+      </fieldset>
+      <div id="plainWarning">
+        <p>Anyone using this browser profile can read your data. Avoid shared devices.</p>
+        ${plain ? "" : '<label class="choice"><input type="checkbox" required id="acceptRisk">I accept the risk of saving without encryption.</label>'}
+      </div>
+      <div id="historyChoice">${historyChoice}</div>
+      <div id="protectFields">${credentials ? password : newPassword}</div>
+      <div class="actions"><button id="enable" class="primary">Save preferences</button>
+      ${credentials ? '<button type="button" class="outline" id="lock">Lock now</button>' : ""}</div>
+      ${current === "session" ? "" : `<div class="actions">${credentials ? '<button type="button" id="changePass">Change passphrase</button>' : ""}${erase}</div>`}`,
+      async () => {
+        const target = $("#privacy").elements.mode.value;
+        const include = target !== "session" && $("#saveJobs").checked;
+        if (target === "session") {
+          if (current !== "session") {
+            if (
+              !confirm(
+                "Delete the saved workspace from this browser? Your current edits will stay in this tab until reload or close.",
+              )
+            )
+              return;
+            if (credentials) await verify();
+            await store.erase();
+          }
+          failed = false;
+          dirty = true;
+        } else {
           if (
             jobs &&
             !include &&
             !confirm(
-              "Remove saved job details and reviews from all résumés? They will remain in this tab until locked.",
+              "Remove saved job details and reviews from all résumés? They will remain in this tab until locked or closed.",
             )
           )
             return;
-          await commit(credentials, include);
-          jobs = include;
-          saved();
-          modal.close();
-        },
+          if (target === "plain") {
+            await store.save(read(), {
+              mode: target,
+              jobs: include,
+              consent: plain || $("#acceptRisk").checked,
+              password: $("#currentPass")?.value,
+            });
+          } else {
+            const key = credentials ?? (await derive($("#pass").value));
+            await commit(key, include);
+            credentials = key;
+          }
+        }
+        jobs = include;
+        plain = target === "plain";
+        if (target !== "protected") {
+          credentials = undefined;
+          clearTimeout(timer);
+          deadline = 0;
+        } else activity();
+        if (target === "session") status("Session only");
+        else saved();
+        modal.close();
+      },
+    );
+    const modes = $("#privacy").elements.mode;
+    modes.value = current;
+    $("#saveJobs").checked = jobs;
+    function show(selector, visible) {
+      const group = $(selector);
+      group.hidden = !visible;
+      for (const input of group.querySelectorAll("input")) {
+        input.disabled = !visible;
+        if (!visible && input.type === "password") input.value = "";
+      }
+    }
+    function update() {
+      show("#plainWarning", modes.value === "plain");
+      show("#historyChoice", modes.value !== "session");
+      show(
+        "#protectFields",
+        credentials ? modes.value !== "protected" : modes.value === "protected",
       );
-      $("#saveJobs").checked = jobs;
+    }
+    $(".storageModes").onchange = update;
+    update();
+    if (credentials) {
       $("#lock").onclick = async () => {
         await pending;
         if (
@@ -214,7 +284,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
             modal.close();
           },
         );
-    } else if (store.mode() === "protected") {
+    }
+  }
+  function settings() {
+    if (credentials || plain || store.mode() === "session")
+      return preferences();
+    if (store.mode() === "protected") {
       panel(
         "Unlock résumé library",
         `<p>Enter your passphrase or close to work in a temporary session. Unlocking replaces temporary edits.</p>${password}
@@ -236,37 +311,28 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           modal.close();
         },
       );
-    } else if (store.mode() !== "session") {
+    } else {
       panel(
         "Saved workspace unavailable",
         `<p>Folio cannot open this saved workspace. Close to work temporarily without changing it.</p>${erase}`,
         () => {},
       );
-    } else {
-      panel(
-        "Save in this browser",
-        `
-      <p>By default, changes disappear when you reload or close this tab.</p>
-      <p>Encryption protects locked data. A compromised device can read it while unlocked. Folio locks after 15 minutes of inactivity or on reload.</p>
-      <label class="choice"><input type="checkbox" required id="saveResume">Encrypt my base profile and all résumés, including their names</label>
-      ${historyChoice}${newPassword}
-      <div class="actions"><button id="enable" class="primary">Enable saving</button></div>`,
-        async () => {
-          const include = $("#saveJobs").checked;
-          const key = await derive($("#pass").value);
-          await commit(key, include);
-          credentials = key;
-          jobs = include;
-          activity();
-          saved();
-          modal.close();
-        },
-      );
     }
   }
   $("#storage").onclick = settings;
   const stored = () => store.mode() !== "session";
-  if (stored()) {
+  if (store.mode() === "plain") {
+    try {
+      const savedWorkspace = store.loadPlain();
+      replace(savedWorkspace.library);
+      jobs = savedWorkspace.jobs;
+      plain = true;
+      saved();
+    } catch {
+      status("Unavailable");
+      settings();
+    }
+  } else if (stored()) {
     status(store.mode() === "protected" ? "Locked" : "Unavailable");
     settings();
   } else status("Session only");

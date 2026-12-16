@@ -109,6 +109,77 @@ with sync_playwright() as p:
     t.click("#erase")
     other.wait_for_selector("#scratch")
     assert other.input_value("[data-path=full]") != "Stale tab"
+    # Plain storage requires explicit consent and has independent job consent.
+    start_blank(t)
+    t.fill("[data-path=full]", "Local Example")
+    t.click("[data-tab=job]")
+    t.fill("#posting", "Temporary job")
+
+    def preferences():
+        t.click("#preferences")
+        t.click("#storage")
+
+    preferences()
+    assert t.is_checked("#sessionOnly")
+    t.check("#savePlain")
+    t.click("#enable")
+    assert t.is_visible("#acceptRisk")
+    assert t.evaluate("localStorage.length") == 0
+    t.set_viewport_size({"width": 320, "height": 740})
+    assert t.eval_on_selector("#modal", "e=>e.scrollWidth<=e.clientWidth")
+    t.set_viewport_size({"width": 1440, "height": 930})
+    t.check("#acceptRisk")
+    t.click("#enable")
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    assert "Temporary job" not in t.evaluate("JSON.stringify(localStorage)")
+    t.reload()
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    assert t.input_value("[data-path=full]") == "Local Example"
+    assert t.input_value("#posting") == ""
+    preferences()
+    assert t.is_checked("#savePlain")
+    t.check("#saveJobs")
+    t.click("#enable")
+    t.click("[data-tab=job]")
+    t.fill("#posting", "Remember this job")
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    assert "Remember this job" in t.evaluate("JSON.stringify(localStorage)")
+    other.reload()
+    other.wait_for_selector('#saved:text-is("Saved locally")')
+    assert other.input_value("#posting") == "Remember this job"
+
+    # Upgrading also removes the plaintext from the other tab.
+    preferences()
+    t.check("#saveResume")
+    t.fill("#pass", PASSPHRASE)
+    t.fill("#repeat", PASSPHRASE)
+    t.click("#enable")
+    wait_saved(t)
+    other.wait_for_selector("#unlock")
+    raw = t.evaluate("JSON.stringify(localStorage)")
+    assert "Local Example" not in raw and "Remember this job" not in raw
+    preferences()
+    t.check("#savePlain")
+    t.check("#acceptRisk")
+    t.fill("#currentPass", "wrong")
+    t.click("#enable")
+    t.wait_for_selector("#privacyError:not(:empty)")
+    assert t.evaluate("JSON.stringify(localStorage)") == raw
+    t.fill("#currentPass", PASSPHRASE)
+    t.click("#enable")
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    t.reload()
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    assert t.input_value("#posting") == "Remember this job"
+    preferences()
+    t.check("#sessionOnly")
+    t.click("#enable")
+    t.wait_for_selector('#saved:text-is("Session only")')
+    assert t.input_value("[data-path=full]") == "Local Example"
+    t.fill("[data-path=full]", "No longer saved")
+    assert t.evaluate("localStorage.length") == 0
+    t.reload()
+    t.wait_for_selector("#scratch")
     assert not errors, errors
     print("Privacy checks passed")
     b.close()
