@@ -1,4 +1,5 @@
 """Check local onboarding, demo isolation, recommended layouts and unlock."""
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from shutil import which
@@ -34,9 +35,11 @@ with sync_playwright() as p:
     t.click("#setup details summary")
     t.fill("#paste", "Pat Jones\npat@example.org\nSkills\nPython")
     t.click("#parse")
+    t.click("#buildLocal")
     assert t.input_value("[data-path=full]") == "Pat Jones"
     t.reload()
     t.set_input_files("#file", "test/fixtures/sample.pdf")
+    t.click("#buildLocal")
     t.wait_for_selector("#career")
     assert t.input_value("[data-path=full]") == "Jordan Reed"
     t.fill("[data-path=full]", "Casey Reed")
@@ -86,6 +89,102 @@ with sync_playwright() as p:
     unlock(t)
     assert not t.is_visible("#setup")
     assert t.input_value("[data-path=full]") == "Casey Reed"
+    assert "Original" in t.inner_text("#scores")
+    # Configure once, cancel, time out, retry and keep local extraction available.
+    t = b.new_page(viewport={"width": 320, "height": 740})
+    t.set_default_timeout(15000)
+    t.on("pageerror", lambda e: errors.append(str(e)))
+    t.add_init_script("""const timeout = window.setTimeout;
+        window.setTimeout = (fn, ms, ...args) =>
+          timeout(fn, ms === 90000 && window.fastTimeout ? 500 : ms, ...args);""")
+    calls = []
+    pending = []
+    source = "Pat Jones\nResearch\nStudied networks\nPublications\nNetwork Design, 2025"
+
+    def mock(route):
+        req = route.request
+        if req.method == "GET":
+            assert req.post_data is None and req.url.endswith("/models")
+            return route.fulfill(json={"data": [{"id": "chat-mini"}]})
+        calls.append(json.loads(req.post_data_json["messages"][-1]["content"]))
+        if len(calls) <= 2:
+            pending.append(route)
+            return
+        answer = "invalid" if len(calls) < 5 else json.dumps({
+            "full": "Pat Jones", "title": "Fabricated",
+            "sections": {"research": "Studied networks", "publications": "Network Design, 2025"},
+        })
+        route.fulfill(json={"choices": [{"message": {"content": answer}}]})
+
+    t.route("https://api.openai.com/**", mock)
+    t.goto(f"http://127.0.0.1:{server.server_port}")
+    t.set_input_files("#file", "test/fixtures/sample.docx")
+    t.wait_for_selector("#buildAI")
+    assert "sample.docx" in t.inner_text(".sourcePreview")
+    assert t.eval_on_selector("#setup", "e=> e.scrollWidth <= e.clientWidth")
+    t.click("#replaceSource")
+    t.click("#setup details summary")
+    t.fill("#paste", source)
+    t.click("#parse")
+    t.click("#buildAI")
+    t.fill("#secret", "test-key")
+    t.click("#loadModels")
+    t.click("#model-option-0")
+    t.click("#connect")
+    assert source == t.inner_text("#modal pre")
+    assert "OpenAI · chat-mini" in t.inner_text("#modal")
+    assert not calls
+    with t.expect_request("**/chat/completions"):
+        t.click("#sendImport")
+    t.click("#back")
+    t.click("#buildAI")
+    t.evaluate("window.fastTimeout = true")
+    t.click("#sendImport")
+    t.wait_for_selector("#message:text('timed out')")
+    t.evaluate("window.fastTimeout = false")
+    for route in pending:
+        route.abort()
+    t.click("#sendImport")
+    t.wait_for_selector("#message:text('Invalid model response')")
+    t.click("#back")
+    t.click("#buildLocal")
+    assert "Local extraction" in t.inner_text("#setup")
+    t.once("dialog", lambda dialog: dialog.accept())
+    t.click("#setupBack")
+    t.click("#setup details summary")
+    t.fill("#paste", source)
+    t.click("#parse")
+    t.click("#buildAI")
+    t.click("#sendImport")
+    t.wait_for_selector("#message:text('Invalid model response')")
+    t.click("#sendImport")
+    t.wait_for_selector("#career")
+    assert calls == [{"text": source}] * 5
+    assert "AI extraction" in t.inner_text("#setup")
+    assert t.input_value("[data-path=full]") == "Pat Jones"
+    assert not t.input_value("[data-path=title]")
+    assert t.input_value("#section-publications textarea") == "Network Design, 2025"
+    t.select_option("#career", "Postdoctoral researcher")
+    t.click("#recommended")
+    t.click("[data-layout=post1]")
+    t.click("#useLayout")
+    assert t.input_value("#section-research textarea") == "Studied networks"
+    t.click("#setupNext")
+    assert "OpenAI · chat-mini" in t.inner_text("#setupAI")
+    assert t.evaluate("localStorage.length + sessionStorage.length") == 0
+    t.click("#setupStorage")
+    t.check("#saveResume")
+    t.fill("#pass", PASSPHRASE)
+    t.fill("#repeat", PASSPHRASE)
+    t.click("#enable")
+    t.wait_for_selector("#modal", state="hidden")
+    t.click("#setupNext")
+    t.click("#setupNext")
+    saved = t.evaluate("JSON.stringify(localStorage)")
+    assert "test-key" not in saved and "Studied networks" not in saved
+    t.reload()
+    unlock(t)
+    assert t.input_value("#section-research textarea") == "Studied networks"
     assert "Original" in t.inner_text("#scores")
     assert not errors, errors
     print("Onboarding passed")

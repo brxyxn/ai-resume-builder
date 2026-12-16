@@ -1,5 +1,6 @@
 import { blank, example, scores } from "./resume.js";
 import { layouts, current } from "./layouts.js";
+import { parseResume } from "./import.js";
 import { gallery } from "./gallery.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -14,13 +15,14 @@ export function onboarding({
   updateLayout,
   icon,
   bindImport,
+  assist,
   provider,
   cancel,
 }) {
   const setup = $("#setup");
   const editor = $("#edit");
   const banner = $("#demoBanner");
-  let source, stage, ocr;
+  let source, stage, ocr, method;
 
   function screen(index, title, subtitle, body) {
     if (setup.contains(editor)) $("#overview").after(editor);
@@ -75,7 +77,7 @@ export function onboarding({
       <div id="status" role="status"></div>
       <details><summary>${icon("file-text")}Paste résumé text ${icon("chevron-down")}</summary>
         <label>Résumé text<textarea id="paste" rows="5"></textarea></label>
-        <button class="primary" id="parse">Build my profile</button>
+        <button class="primary" id="parse">Continue</button>
       </details>
       <div class="setupActions">
         <button id="scratch" class="outline">Start from scratch</button>
@@ -91,11 +93,51 @@ export function onboarding({
     $("#demo").onclick = () => enter(true);
   }
 
-  function imported({ draft, text, ocr: scanned }) {
+  function imported({ text, filename, fileLabel, ocr: scanned }) {
     source = text;
     ocr = scanned;
-    load({ ...draft, original: structuredClone(draft) });
-    profile();
+    screen(
+      0,
+      "How should we build your profile?",
+      "Choose how to fill your profile. You’ll review the details in the next step.",
+      `
+      <details class="sourcePreview"><summary>${icon("file-text")}<span></span>${icon("chevron-down")}</summary>
+        <pre></pre></details>
+      <button class="extractChoice" id="buildAI">
+        ${icon("sparkles")}
+        <span><strong>Build with AI</strong><small>Recommended for projects, research and other specialized sections.</small></span>
+        ${icon("arrow-right")}
+      </button>
+      <button class="extractChoice" id="buildLocal">
+        ${icon("lock-keyhole")}
+        <span><strong>Use local extraction</strong><small>Fill standard fields on this device. No API key required.</small></span>
+        ${icon("arrow-right")}
+      </button>
+      <div id="status" role="status"></div>
+      <button id="replaceSource">Replace résumé</button>
+      <small class="localNote">${icon("lock-keyhole")} Your text stays on this device until you confirm sending it to a model.</small>`,
+    );
+    $(".sourcePreview span").textContent =
+      (fileLabel || "Pasted résumé") + (ocr ? " · OCR" : "") + " · View text";
+    $(".sourcePreview pre").textContent = text;
+    function accept(draft, extraction) {
+      method = extraction;
+      draft.name = filename || draft.full || "Imported résumé";
+      load({ ...draft, original: structuredClone(draft) });
+      profile();
+    }
+    $("#buildAI").onclick = () =>
+      assist({ text }, (draft) => accept(draft, "AI extraction"));
+    $("#buildLocal").onclick = () => {
+      const draft = parseResume(text);
+      if (draft.experience.length + draft.education.length > 100) {
+        $("#status").textContent =
+          "Too many entries detected. Try AI or paste a shorter version.";
+        return;
+      }
+      accept(draft, "Local extraction");
+    };
+    $("#replaceSource").onclick = welcome;
   }
 
   function navigation(back, next, label = "Continue") {
@@ -127,7 +169,9 @@ export function onboarding({
       1,
       "Your profile",
       source
-        ? "Review the highlighted fields against your document, especially names and dates."
+        ? method +
+            (ocr ? " with OCR" : "") +
+            " · Check the highlighted fields against your document, especially names and dates."
         : "Add what you know. You can finish any section in the editor.",
       `
       ${source ? "<details><summary>Extracted text</summary><pre></pre></details>" : ""}

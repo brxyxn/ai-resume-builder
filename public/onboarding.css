@@ -146,14 +146,42 @@
   max-height: 220px;
   overflow: auto;
 }
+#setup .sourcePreview summary span {
+  flex: 1;
+}
+#setup .extractChoice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  padding: 18px;
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.extractChoice span {
+  flex: 1;
+}
+.extractChoice small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+#setup #buildAI {
+  color: var(--violet);
+  background: #f8f7ff;
+  border-color: #dcd5ff;
+}
+#setup .extractChoice:hover,
+#setup #buildAI:hover {
+  border-color: var(--violet);
+}
 #setup
   .imported
-  :is(
-    [data-path$=".role"],
-    [data-path$=".company"],
-    [data-path$=".degree"],
-    [data-path$=".school"],
-    :placeholder-shown
+  [data-path]:not(:placeholder-shown):not(
+    [data-path$=".title"][data-path^="sections."]
   ),
 #setup .scanned :is(input, textarea) {
   border-color: #dc9d3c;

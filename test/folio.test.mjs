@@ -108,3 +108,27 @@ test("local base URLs and Ollama routes use OpenAI-compatible chat", () => {
   assert.throws(() => localURL("http://localhost:11434/?key=secret"));
   assert.throws(() => localURL("http://user:pass@localhost:11434"));
 });
+
+test("AI extracts only known sections and source-backed lines", () => {
+  const source =
+    "Research\nStudied networks\nPublications\nNetwork Design, 2025";
+  const result = modelResume(
+    JSON.stringify({
+      sections: {
+        research: "Studied networks\nInvented a new protocol",
+        publications: "Network Design, 2025",
+        grants: "Awarded $100,000",
+        unknown: "Studied networks",
+        teaching: { body: "Studied networks" },
+      },
+    }),
+    source,
+  );
+  assert.deepEqual(result.sections, {
+    research: { title: "Research experience", body: "Studied networks" },
+    publications: { title: "Publications", body: "Network Design, 2025" },
+  });
+  assert.throws(() =>
+    modelResume('{"sections":{"skills":"Studied networks"}}', source),
+  );
+});

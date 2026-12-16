@@ -8,7 +8,10 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 
 ## Write and review
 
-- Upload a PDF or DOCX, paste text or start from scratch. Review your profile, choose a career stage for MIT-inspired template recommendations, then optionally configure AI and encrypted storage. Explore the demo opens a temporary sample. Create my profile discards demo changes.
+- Upload a PDF or DOCX or paste your résumé. Check **View text** before choosing how to build your profile. **Start from scratch** opens a blank form. **Explore the demo** opens a temporary sample that is discarded when you choose **Create my profile**.
+- **Use local extraction** fills standard fields on your device. **Build with AI** also recognizes specialized sections such as projects, research and publications. Select a provider and model if prompted. Loading models sends no résumé data. **Send and extract** shares the displayed text, including contact details, with that model and may incur charges. Cancel or go back to use local extraction without uploading again.
+- Review the highlighted fields against the source. AI extraction checks for matching text but may omit or misclassify information. Choose a career stage for MIT-inspired template recommendations. Populated sections stay available across layouts. The initial extraction sets the ATS baseline before you edit.
+- Preferences shows the current provider and model for this tab. Change them there or optionally enable encrypted storage.
 - **Session only** is the default. Changes disappear on reload or close unless you enable encrypted storage.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.

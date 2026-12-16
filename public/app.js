@@ -26,7 +26,12 @@ import {
 import { modelPicker } from "./model-picker.js";
 import { dashboard } from "./dashboard.js";
 import { extract } from "./documents.js";
-import { parseResume, modelResume, schemas } from "./import.js";
+import {
+  parseResume,
+  modelResume,
+  schemas,
+  extractionInstruction,
+} from "./import.js";
 import { blank, professional, scores } from "./resume.js";
 import { defaults, ask, localURL, discoverModels } from "./ai.js";
 import { preview } from "./preview.js";
@@ -510,7 +515,7 @@ function settings(after) {
       <label for="model">Available models</label>
       <input id="model" role="combobox" aria-controls="modelList" aria-expanded="false" aria-autocomplete="list" aria-describedby="modelStatus" autocomplete="off" spellcheck="false" placeholder="Search models…">
       <div id="modelList" role="listbox" aria-label="Available models" hidden></div></div>
-    <div id="localTools" hidden><details id="setup"><summary>Set up Ollama</summary>
+    <div id="localTools" hidden><details id="ollamaSetup"><summary>Set up Ollama</summary>
       <p>Run Ollama on the computer where you opened Folio. Keep it bound to loopback. Allow local network access for this site if your browser asks.</p>
       <p>Only allow a site you trust. Pages on that origin can call your local models. Add this origin to OLLAMA_ORIGINS and restart Ollama. Preserve existing trusted origins with commas.</p>
       <pre id="origin"></pre>
@@ -593,12 +598,12 @@ function settings(after) {
         return;
       }
       $("#available").hidden = false;
-      $("#setup").open = false;
+      $("#ollamaSetup").open = false;
       picker.setModels(ids);
     } catch (error) {
       if (check !== controller || !tools.isConnected) return;
       status.textContent = error.message;
-      $("#setup").open = provider.value === "Local";
+      $("#ollamaSetup").open = provider.value === "Local";
     } finally {
       clearTimeout(timer);
       if (check === controller) load.disabled = false;
@@ -880,7 +885,8 @@ const setup = onboarding({
   updateLayout,
   icon,
   bindImport,
-  provider: () => config?.provider,
+  assist,
+  provider: () => config && config.provider + " · " + config.model,
   cancel: () => request?.abort(),
 });
 document.fonts.ready.then(() => preview(r));
@@ -964,6 +970,9 @@ function draftFrom(text, file, ocr, force) {
       "Use a document with readable text up to 60,000 characters, or paste a shorter version.";
     return;
   }
+  const filename = file?.name.replace(/\.[^.]+$/, "").slice(0, 70);
+  if ($("#setup #choose"))
+    return setup.imported({ text, filename, fileLabel: file?.name, ocr });
   const draft = parseResume(text);
   if (draft.experience.length + draft.education.length > 100) {
     $("#status").textContent =
@@ -972,11 +981,7 @@ function draftFrom(text, file, ocr, force) {
   }
   draft.posting = r.posting;
   draft.template = r.template;
-  draft.name =
-    file?.name.replace(/\.[^.]+$/, "").slice(0, 70) ||
-    draft.full ||
-    "Imported résumé";
-  if ($("#setup #choose")) return setup.imported({ draft, text, ocr });
+  draft.name = filename || draft.full || "Imported résumé";
   showDraft({ draft, text, file, ocr, force });
 }
 
@@ -993,7 +998,7 @@ function showDraft(state) {
       ${file && /\.pdf$/i.test(file.name) && !force ? '<button id="ocr">Retry with OCR</button>' : ""}
     </div>
     <div id="draft"></div>
-    <p>Confirming replaces the current résumé and original scores and clears its job review. Added sections are removed. Your template, theme and job description stay the same.</p>
+    <p>Confirming replaces the current résumé and original scores and clears its job review. Previous extra sections are replaced by the ones shown here. Your template, theme and job description stay the same.</p>
     <div class="actions"><button id="confirmImport" class="primary">Replace résumé</button><button id="cancelImport">Cancel</button></div>`,
   );
   function estimate() {
@@ -1028,6 +1033,12 @@ function showDraft(state) {
             : fields(key, undefined, draft)),
       )
       .join("");
+    for (const [key, section] of Object.entries(draft.sections || {})) {
+      $("#draft").insertAdjacentHTML(
+        "beforeend",
+        `<label>${labels[key]}<textarea rows="4" data-path="sections.${key}.body">${escape(section.body)}</textarea></label>`,
+      );
+    }
     all("#draft [data-path]").forEach((input) => {
       if (ocr || /\.(company|role|degree|school)$/.test(input.dataset.path)) {
         input.classList.add("verify");
@@ -1089,60 +1100,70 @@ function showDraft(state) {
   $("#assist").onclick = () => assist(state);
 }
 
-function assist(state) {
-  if (!config) return settings(() => assist(state));
+function assist(state, acceptProfile) {
+  const configure = () => settings(() => assist(state, acceptProfile));
+  if (!config) return configure();
   open(
     "Extract with AI",
     `
-    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. A successful extraction replaces your review fields. Your current résumé stays unchanged.</p>
+    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. ${acceptProfile ? "Review the extracted profile before finishing setup." : "A successful extraction replaces your review fields. Your current résumé stays unchanged."}</p>
+    <button id="changeProvider">Change AI settings</button>
     <pre>${escape(state.text)}</pre>
     <p id="message" role="status"></p>
     <div class="actions"><button id="sendImport" class="primary">Send and extract</button><button id="back">Back to review</button></div>`,
   );
+  $("#changeProvider").hidden = !acceptProfile;
+  $("#changeProvider").onclick = configure;
+  $("#back").textContent = acceptProfile ? "Back to options" : "Back to review";
   $("#back").onclick = () => {
     request?.abort();
+    if (acceptProfile) return modal.close();
     showDraft(state);
   };
   $("#sendImport").onclick = async () => {
     const controller = (request = new AbortController());
     const timer = setTimeout(() => controller.abort(), 90000);
-    $("#sendImport").disabled = true;
+    const send = $("#sendImport");
+    send.disabled = true;
+    $("#changeProvider").disabled = true;
+    $("#back").textContent = "Cancel";
     $("#message").textContent = "Matching fields…";
     try {
       const output = await ask(
         config,
-        "Return only valid JSON. Copy exact text without rewriting. Use empty strings or arrays for missing data. Put each achievement on a separate line in description. Use this shape: " +
-          JSON.stringify({
-            full: "",
-            title: "",
-            email: "",
-            phone: "",
-            location: "",
-            website: "",
-            summary: "",
-            skills: "",
-            experience: [schemas.experience],
-            education: [schemas.education],
-          }),
+        extractionInstruction,
         { text: state.text },
         controller.signal,
       );
-      if (controller.signal.aborted || request !== controller) return;
+      if (!modal.open || !send.isConnected || request !== controller) return;
+      controller.signal.throwIfAborted();
+      const result = modelResume(output, state.text);
+      if (acceptProfile) {
+        modal.close();
+        acceptProfile(result);
+        return;
+      }
       const { name, template, posting } = state.draft;
       state.draft = {
-        ...modelResume(output, state.text),
+        ...result,
         name,
         template,
         posting,
       };
       showDraft(state);
     } catch (err) {
-      if (!modal.open || request !== controller || !$("#sendImport")) return;
-      $("#message").textContent =
-        err instanceof SyntaxError
+      if (!modal.open || request !== controller || !send.isConnected) return;
+      $("#message").textContent = controller.signal.aborted
+        ? "Extraction timed out. Retry or go back to use local extraction."
+        : err instanceof SyntaxError
           ? "Invalid model response. Try again or review the local extraction."
           : err.message;
-      $("#sendImport").disabled = false;
+      send.disabled = false;
+      send.textContent = "Retry extraction";
+      $("#changeProvider").disabled = false;
+      $("#back").textContent = acceptProfile
+        ? "Back to options"
+        : "Back to review";
     } finally {
       clearTimeout(timer);
     }

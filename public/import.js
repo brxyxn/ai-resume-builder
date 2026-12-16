@@ -1,3 +1,4 @@
+import { extras, labels } from "./layouts.js";
 import { blank } from "./resume.js";
 
 const headings = {
@@ -162,6 +163,23 @@ export const schemas = {
   },
   education: { degree: "", school: "", dates: "" },
 };
+const sectionKeys = extras.filter((key) => key !== "custom");
+export const extractionInstruction =
+  "Return only valid JSON. Copy exact text without rewriting. Use empty strings or arrays for missing data. Put each achievement on a separate line in description. Put specialized entries under sections as verbatim lines separated by newlines. Do not repeat entries across sections. Omit empty sections. Use this shape: " +
+  JSON.stringify({
+    full: "",
+    title: "",
+    email: "",
+    phone: "",
+    location: "",
+    website: "",
+    summary: "",
+    skills: "",
+    experience: [schemas.experience],
+    education: [schemas.education],
+    sections: Object.fromEntries(sectionKeys.map((key) => [key, ""])),
+  });
+
 export function modelResume(output, source) {
   const raw = JSON.parse(
     output.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ""),
@@ -207,6 +225,18 @@ export function modelResume(output, source) {
       copy(row, entry);
       if (Object.values(row).some(Boolean)) r[key].push(row);
     }
+  }
+  for (const key of sectionKeys) {
+    const value = raw?.sections?.[key];
+    if (typeof value !== "string") continue;
+    const lines = value
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => norm(line).trim() && original.includes(norm(line)));
+    if (!lines.length) continue;
+    r.sections ??= {};
+    r.sections[key] = { title: labels[key], body: lines.join("\n") };
+    count++;
   }
   if (!count)
     throw Error("No matching fields returned. Review the local extraction.");
