@@ -9,9 +9,19 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 ## Write and review
 
 - The first visit shows a fictional example. Click the document title to rename it or start fresh. Starting over erases the current resume and job posting.
-- One resume and job posting are stored per browser profile and origin, in local storage. There is no sign-in, cloud sync, or user separation on shared browser profiles. Clearing site data removes your work.
+- **Session only** is the default. Changes disappear on reload or close unless you enable encrypted storage.
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
+
+## Private local storage
+
+Click **Session only** in the header to opt into saving one résumé in this browser profile on this site. Choose a unique passphrase of at least 12 characters. Check the separate job option to include the current posting, AI review and recommendation progress. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
+
+Wait for **Résumé saved** or **Saved securely** before leaving. Click the storage status to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
+
+Older unencrypted data stays untouched until you explicitly migrate or delete it. Migration verifies the encrypted copy before removing the old record. Close older Folio tabs first. If both records exist, unlock and review the encrypted copy before deleting the old one in storage settings.
+
+Folio uses Web Crypto and Web Locks on HTTPS or localhost. Each save uses AES-256-GCM with a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are written to localStorage. Encryption protects locked copies. A compromised browser, extension or computer can capture your passphrase and unlocked data. Anyone with access to this browser profile can erase site data. Clearing site data or losing the passphrase can cause permanent loss. There is no cloud backup or recovery service.
 
 ## Templates and themes
 
@@ -27,7 +37,7 @@ Paste the posting in **Job match**, choose **AI review**, check the outgoing dat
 
 Open **Recommended improvements** to edit the relevant section, tailor existing writing or draft a responsibility from your notes. Tailoring from a card also sends its recommendation. Review each proposed change before accepting it. Mark items resolved or dismiss them when appropriate. Restore either to reopen it.
 
-The latest review and progress stay in this browser, including after disconnecting. Changes to the reviewed fields flag outdated results. Changing the posting pauses card rewrites until you restore the posting or run a fresh review. A successful structured review replaces the previous one and resets progress. Clear it manually with **Clear review**. Starting over or confirming a replacement import also clears it.
+The latest review and progress survive a reload only when encrypted job saving is enabled. Changes to the reviewed fields flag outdated results. Changing the posting pauses card rewrites until you restore the posting or run a fresh review. A successful structured review replaces the previous one and resets progress. Clear it manually with **Clear review**. Starting over or confirming a replacement import also clears it.
 
 ## Import and compare
 
@@ -77,7 +87,7 @@ Only public/ should be served. No credentials belong in that directory. The loca
 
 [CI](.github/workflows/ci.yml) runs on pull requests, merge queues, pushes to main and manual runs. The **test** check validates JavaScript, runs unit tests, checks the static site package and exercises the app in Chrome. GitHub Actions has read-only access and needs no AWS credentials.
 
-To run browser tests locally, install Chrome or Chromium and run `python -m pip install playwright==1.62.0` in a Python virtual environment, then `python test/browser.py`. The tests simulate AI responses without API keys.
+To run browser tests locally, install Chrome or Chromium and run `python -m pip install playwright==1.62.0` in a Python virtual environment, then run `python test/browser.py`, `python test/privacy.py` and `python test/templates.py`. The tests simulate AI responses without API keys.
 
 Amplify Gen 3 handles deployments independently. [amplify.jsonc](amplify.jsonc) runs `sh scripts/build.sh` from the repository root to copy only `public/` into a fresh `dist/` directory. Amplify installs locked dependencies using npm ci before packaging.
 

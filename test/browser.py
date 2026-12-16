@@ -7,6 +7,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
+from storage_helpers import enable, reopen
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -22,6 +23,7 @@ with sync_playwright() as p:
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(f"http://127.0.0.1:{server.server_port}")
+    enable(t)
     t.fill("[data-path=full]", "Jordan Reed")
     t.click("[data-tab=job]")
     t.fill(
@@ -45,7 +47,7 @@ with sync_playwright() as p:
     t.on("dialog", lambda d: d.accept())
     t.click('[data-remove="experience.3"]')
     t.select_option("#template", "Modern")
-    t.reload()
+    reopen(t)
     assert (
         t.inner_text("h1") == "Jordan Reed" and t.input_value("#template") == "Modern"
     )
@@ -221,7 +223,7 @@ with sync_playwright() as p:
             t.click("#mobile")
             assert t.is_visible("#pages")
             t.click("#mobile")
-    t.reload()
+    reopen(t)
     t.click("[data-tab=job]")
     assert "1 of 2" in t.inner_text("#progress") and "Resolved" in t.inner_text("#results")
     assert "Résumé changed" in t.inner_text("#stale")
@@ -235,7 +237,7 @@ with sync_playwright() as p:
     t.click("[data-tab=edit]")
     t.click("#new")
     assert t.input_value("[data-path=full]") == ""
-    t.reload()
+    reopen(t)
     assert t.input_value("[data-path=full]") == ""
     assert not errors, errors
     count = len(requests)
@@ -275,7 +277,7 @@ with sync_playwright() as p:
     t.click("[data-tab=edit]")
     t.click("#section-skills summary")
     t.fill("#skills", "Python, SQL, Rust")
-    t.reload()
+    reopen(t)
     assert "Original 86/100" in t.inner_text("#scores")
     assert "+14 pts" in t.inner_text("#scores")
     t.click("[data-tab=job]")

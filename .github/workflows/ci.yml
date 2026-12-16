@@ -40,4 +40,5 @@ jobs:
           source "$RUNNER_TEMP/browser/bin/activate"
           python -m pip install playwright==1.62.0
           python test/browser.py
+          python test/privacy.py
           python test/templates.py

@@ -8,6 +8,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
+from storage_helpers import enable, reopen, wait_saved, PASSPHRASE
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -23,6 +24,7 @@ with sync_playwright() as p:
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(f"http://127.0.0.1:{server.server_port}")
+    enable(t)
     t.fill("[data-path=full]", "Jordan Reed")
     t.click("#templates")
     assert t.locator(".layoutCard").count() == 15
@@ -50,7 +52,7 @@ with sync_playwright() as p:
     t.click("#sections")
     t.click('[aria-label="Move Field work up"]')
     t.click("#close")
-    t.reload()
+    reopen(t)
     assert t.locator("#section-publications textarea").count() == 1
     assert t.inner_text("#pages h2") == "Field work"
     assert t.input_value("#template") == "Compact"
@@ -70,19 +72,24 @@ with sync_playwright() as p:
         f"- Investigated sample {i} with the research group" for i in range(85)
     )+"\nEndMarker")
     t.evaluate("document.fonts.ready")
+    wait_saved(t)
+    resume = t.evaluate("""async password=>{
+        const {derive,decrypt,vaultKey}=await import('./vault.js');
+        const raw=localStorage.getItem(vaultKey);
+        return (await decrypt(await derive(password,JSON.parse(raw).salt),raw)).resume;
+    }""", PASSPHRASE)
     for width in (320,1440):
         t.set_viewport_size({"width":width,"height":900})
         if width == 320:
             t.click("#mobile")
         for layout in t.evaluate("async()=> (await import('./layouts.js')).layouts.slice(1).map(x=>x.id)"):
             for theme in ("Classic","Modern","Compact"):
-                count = t.evaluate("""async ([layout, template])=>{
-                    const r=JSON.parse(localStorage.getItem("folio-resume-v1"));
+                count = t.evaluate("""async ([layout, template, r])=>{
                     const {preview}=await import('./preview.js');
                     preview({...r,layout,template});
                     const pages=[...document.querySelectorAll("#pages article")];
                     return pages.length;
-                }""",[layout,theme])
+                }""",[layout,theme,resume])
                 assert count >= 2, (layout,theme)
                 assert "EndMarker" in t.inner_text("#pages")
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")

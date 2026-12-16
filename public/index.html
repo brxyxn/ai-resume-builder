@@ -33,7 +33,9 @@
         <span></span><i data-i="pencil"></i>
       </button>
       <div class="spacer"></div>
-      <span id="saved" role="status"></span>
+      <button id="saved" title="Manage local storage" aria-live="polite">
+        Session only
+      </button>
       <button id="settings" class="outline">
         <i data-i="sparkles"></i>AI settings
       </button>
@@ -69,6 +71,7 @@
           <div id="edit"></div>
           <div id="job" hidden>
             <h2>Match a position</h2>
+            <small id="jobPrivacy">Job details and review are temporary</small>
             <p>
               Compare the posting with your résumé. Review the evidence and
               choose which suggestions to act on.

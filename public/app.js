@@ -1,3 +1,4 @@
+import { privacy } from "./privacy.js";
 import { gallery, arrange } from "./gallery.js";
 import {
   current,
@@ -38,11 +39,7 @@ const escape = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const key = "folio-resume-v1";
 let r = structuredClone(example);
-try {
-  r = JSON.parse(localStorage.getItem(key)) || r;
-} catch {}
 let config, toastTimer, request;
 const modal = $("#modal");
 function toast(text) {
@@ -64,7 +61,7 @@ modal.onclose = () => {
 };
 function refresh() {
   $("#rename span").textContent = r.name;
-  document.title = r.name + " — Folio";
+  document.title = "Folio — Resume builder";
   $("#template").value = r.template;
   $("#layoutName").textContent = current(r).name;
   preview(r);
@@ -72,13 +69,7 @@ function refresh() {
   updateReviewStatus();
 }
 function save() {
-  try {
-    localStorage.setItem(key, JSON.stringify(r));
-    $("#saved").innerHTML = icon("check") + "Saved locally";
-  } catch {
-    $("#saved").textContent = "Save failed";
-    toast("Storage unavailable. Your changes only exist in this tab.");
-  }
+  persist();
   refresh();
 }
 $("#template").onchange = (e) => {
@@ -367,7 +358,7 @@ function go(id) {
 function newResume() {
   if (
     confirm(
-      "Replace this resume, job review and job description with a blank one? This clears the saved copy on this device.",
+      "Replace this resume, job review and job description with a blank one? This also replaces the saved copy if saving is enabled.",
     )
   ) {
     r = blank();
@@ -403,7 +394,7 @@ $("#rename").onclick = () => {
     "Resume settings",
     '<label>Resume name<input id="name" maxlength="70" value="' +
       escape(r.name) +
-      '"></label><p>This resume, job review and job description are saved in this browser. Anyone using this browser profile can see them.</p><div class="actions"><button class="primary" id="update">Save name</button><button id="reset">Start a new resume</button></div>',
+      '"></label><p>Use the storage control in the header to manage encrypted saving.</p><div class="actions"><button class="primary" id="update">Save name</button><button id="reset">Start a new resume</button></div>',
   );
   $("#update").onclick = () => {
     r.name = $("#name").value.trim() || "Untitled resume";
@@ -831,9 +822,24 @@ function review(path, draft) {
     }
   };
 }
-render();
-tab("edit");
-save();
+function loadResume(resume) {
+  r = resume;
+  $("#results").replaceChildren();
+  render();
+  tab("edit");
+  refresh();
+}
+loadResume(r);
+const persist = privacy({
+  open,
+  read: () => r,
+  replace: loadResume,
+  toast,
+  disconnect: () => {
+    config = null;
+    request?.abort();
+  },
+});
 document.fonts.ready.then(() => preview(r));
 
 $("#recommend").onclick = () => tab("ats");
@@ -940,7 +946,7 @@ function showDraft(state) {
       ${file && /\.pdf$/i.test(file.name) && !force ? '<button id="ocr">Retry with OCR</button>' : ""}
     </div>
     <div id="draft"></div>
-    <p>Confirming replaces this browser’s saved résumé and original scores and clears its job review. Added sections are removed. Your template, theme and job description stay the same.</p>
+    <p>Confirming replaces the current résumé and original scores and clears its job review. Added sections are removed. Your template, theme and job description stay the same.</p>
     <div class="actions"><button id="confirmImport" class="primary">Replace résumé</button><button id="cancelImport">Cancel</button></div>`,
   );
   function estimate() {
@@ -1026,7 +1032,7 @@ function showDraft(state) {
     tab("edit");
     modal.close();
     if ($("#saved").textContent !== "Save failed")
-      toast("Résumé imported. Original scores saved.");
+      toast("Résumé imported. Original scores available.");
   };
   if ($("#ocr"))
     $("#ocr").onclick = () => {
@@ -1041,7 +1047,7 @@ function assist(state) {
   open(
     "Extract with AI",
     `
-    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. A successful extraction replaces your review fields. Your saved résumé stays unchanged.</p>
+    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. A successful extraction replaces your review fields. Your current résumé stays unchanged.</p>
     <pre>${escape(state.text)}</pre>
     <p id="message" role="status"></p>
     <div class="actions"><button id="sendImport" class="primary">Send and extract</button><button id="back">Back to review</button></div>`,

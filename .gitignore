@@ -5,3 +5,4 @@ amplify.local.json
 node_modules/
 /dist/
 /public/vendor/
+__pycache__/

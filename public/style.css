@@ -653,7 +653,8 @@ pre {
     gap: 5px;
   }
   #saved {
-    display: none;
+    font-size: 12px;
+    margin-right: 0;
   }
 }
 @media (max-width: 900px) {
@@ -1097,5 +1098,42 @@ dialog:has(#draft) {
     background: var(--ink);
     color: white;
     outline: none;
+  }
+}
+
+#saved {
+  border-radius: 7px;
+  background: var(--soft);
+  padding: 6px 10px;
+}
+#saved:hover {
+  color: var(--ink);
+}
+#privacy .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#privacy .choice input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--ink);
+}
+#privacyError,
+#erase {
+  color: #aa342c;
+}
+#privacy .actions {
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 630px) {
+  #saved {
+    order: 5;
+  }
+  #rename {
+    flex: 1 1 45%;
   }
 }
