@@ -213,6 +213,7 @@ with sync_playwright() as p:
     t.fill(
         '[data-path="experience.0.description"]',
         "\n".join("Completed milestone " + str(i) for i in range(70)),
+        timeout=45000,  # This edit synchronously repaginates a multi-page résumé.
     )
     assert t.locator("article").count() >= 2
     print("pages", t.locator("article").count())
