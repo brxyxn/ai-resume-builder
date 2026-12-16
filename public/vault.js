@@ -2,7 +2,6 @@ import { blank } from "./resume.js";
 import { layouts, extras, labels } from "./layouts.js";
 
 export const vaultKey = "folio-vault-v1";
-export const legacyKey = "folio-resume-v1";
 const encoder = new TextEncoder();
 function check(condition) {
   if (!condition) throw new Error("Invalid saved data");

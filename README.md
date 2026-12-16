@@ -34,8 +34,6 @@ Open **Preferences → Storage and privacy** to opt into saving the base profile
 
 Wait for **Résumé saved** or **Saved securely** before leaving. Open **Preferences → Storage and privacy** to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
 
-Older encrypted single résumés open as a working copy and a separate base profile. The base excludes the posting and review. The next successful save writes the library format. Older unencrypted data stays untouched until you explicitly migrate or delete it. Migration verifies the encrypted copy before removing the old record. Close older Folio tabs first. If both records exist, unlock and review the encrypted copy before deleting the old one in storage settings.
-
 Folio uses Web Crypto and Web Locks on HTTPS or localhost. Each save uses AES-256-GCM with a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are written to localStorage. Encryption protects locked copies. A compromised browser, extension or computer can capture your passphrase and unlocked data. Anyone with access to this browser profile can erase site data. Clearing site data or losing the passphrase can cause permanent loss. There is no cloud backup or recovery service.
 
 ## Planned storage and privacy options

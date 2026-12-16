@@ -66,11 +66,9 @@ with sync_playwright() as p:
     t.click("#erase")
     t.wait_for_selector("#scratch")
     assert t.evaluate("localStorage.length") == 0
-    t.evaluate("""async()=>{
-        const {example}=await import('./resume.js');
-        localStorage.setItem('folio-resume-v1',JSON.stringify({...example,full:'Migrated',posting:'Job text'}))
-    }""")
-    t.reload()
+    start_blank(t)
+    t.click("#preferences")
+    t.click("#storage")
     t.check("#saveResume")
     t.check("#saveJobs")
     t.fill("#pass", PASSPHRASE)
@@ -78,9 +76,12 @@ with sync_playwright() as p:
     t.evaluate("() => {Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}}")
     t.click("#enable")
     t.wait_for_selector("#privacyError:not(:empty)")
-    assert t.evaluate("Object.keys(localStorage)") == ["folio-resume-v1"]
+    assert t.evaluate("localStorage.length") == 0
     t.reload()
-    t.click("#close")
+    start_blank(t)
+    t.fill("[data-path=full]", "Stored profile")
+    t.click("[data-tab=job]")
+    t.fill("#posting", "Job text")
     enable(t)
     assert t.evaluate("Object.keys(localStorage)") == ["folio-vault-v1"]
     assert t.input_value("#posting") == "Job text"
@@ -91,7 +92,7 @@ with sync_playwright() as p:
     t.wait_for_selector("#privacy", state="hidden")
     t.reload()
     unlock(t)
-    assert t.input_value("[data-path=full]") == "Migrated"
+    assert t.input_value("[data-path=full]") == "Stored profile"
     assert t.input_value("#posting") == ""
     other = t.context.new_page()
     other.goto(t.url)

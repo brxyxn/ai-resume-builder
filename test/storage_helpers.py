@@ -40,8 +40,9 @@ def load_fixture(t):
     # Open a populated, encrypted workspace independently of the demo.
     t.evaluate("""async password => {
         const {example} = await import('./resume.js');
-        const {derive, seal, snapshot, vaultKey} = await import('./vault.js');
-        localStorage.setItem(vaultKey, await seal(await derive(password), snapshot(example,true)));
+        const {newLibrary, saveLibrary} = await import('./library.js');
+        const {derive, seal, vaultKey} = await import('./vault.js');
+        localStorage.setItem(vaultKey, await seal(await derive(password), saveLibrary(newLibrary(example),true)));
     }""", PASSPHRASE)
     t.reload()
     unlock(t)

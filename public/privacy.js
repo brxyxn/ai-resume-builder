@@ -1,5 +1,5 @@
-import { newLibrary, saveLibrary, restoreLibrary } from "./library.js";
-import { vaultKey, legacyKey, derive, seal, decrypt } from "./vault.js";
+import { workspaceStorage } from "./storage.js";
+import { derive } from "./vault.js";
 
 const idle = 15 * 60 * 1000;
 const $ = (s) => document.querySelector(s);
@@ -16,8 +16,7 @@ const erase = '<button type="button" id="erase">Delete local data</button>';
 export function privacy({ open, read, replace, toast, disconnect }) {
   const modal = $("#modal"),
     indicator = $("#saved");
-  let raw,
-    legacy,
+  let store,
     credentials,
     jobs = false,
     timer,
@@ -35,8 +34,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         : "Job details and review are temporary";
   }
   try {
-    raw = localStorage.getItem(vaultKey);
-    legacy = localStorage.getItem(legacyKey);
+    store = workspaceStorage();
   } catch {
     $("#storage").onclick = () =>
       toast("Local storage unavailable. Changes stay in this tab.");
@@ -80,37 +78,10 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   });
   // A deletion or key rotation in another tab also ends this unlocked session.
   window.addEventListener("storage", (event) => {
-    if (!credentials || (event.key !== vaultKey && event.key !== null)) return;
-    try {
-      const latest = localStorage.getItem(vaultKey);
-      if (!latest || JSON.parse(latest).salt !== credentials.salt) lock();
-    } catch {
-      lock();
-    }
+    if (credentials && store.keyChanged(event, credentials)) lock();
   });
-  function exclusive(action) {
-    return navigator.locks.request(vaultKey, () => {
-      if (
-        localStorage.getItem(vaultKey) !== raw ||
-        localStorage.getItem(legacyKey) !== legacy
-      )
-        throw new Error(
-          "This browser’s data changed in another tab. Copy unsaved edits before reloading.",
-        );
-      action();
-    });
-  }
-  async function commit(key, data, migrate = false) {
-    const next = await seal(key, data);
-    if (migrate) restoreLibrary(await decrypt(key, next));
-    await exclusive(() => {
-      localStorage.setItem(vaultKey, next);
-      raw = next;
-      if (migrate && localStorage.getItem(vaultKey) === next) {
-        localStorage.removeItem(legacyKey);
-        legacy = null;
-      }
-    });
+  function commit(key, jobs) {
+    return store.save(read(), { mode: "protected", key, jobs });
   }
   function saved() {
     failed = false;
@@ -124,7 +95,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     pending = pending.then(async () => {
       if (id !== revision) return;
       try {
-        await commit(credentials, saveLibrary(read(), jobs));
+        await commit(credentials, jobs);
         if (id === revision) saved();
       } catch (err) {
         failed = true;
@@ -137,14 +108,8 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       }
     });
   }
-  async function verify() {
-    const key = await derive($("#currentPass").value, JSON.parse(raw).salt);
-    const data = await decrypt(key, raw);
-    if (localStorage.getItem(vaultKey) !== raw)
-      throw new Error(
-        "Saved data changed in another tab. Reload to unlock the latest copy.",
-      );
-    return { key, data };
+  function verify() {
+    return store.unlock($("#currentPass").value);
   }
   function panel(title, html, submit) {
     open(
@@ -191,10 +156,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           return;
         try {
           await pending;
-          await exclusive(() => {
-            localStorage.removeItem(vaultKey);
-            localStorage.removeItem(legacyKey);
-          });
+          await store.erase();
           locking = true;
           location.reload();
         } catch {
@@ -222,34 +184,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
             )
           )
             return;
-          await commit(credentials, saveLibrary(read(), include));
+          await commit(credentials, include);
           jobs = include;
           saved();
           modal.close();
         },
       );
-      if (legacy !== null) {
-        const warning = document.createElement("p");
-        warning.textContent =
-          "An older unencrypted copy also exists. Check your encrypted résumé before removing the old copy.";
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "Remove unencrypted copy";
-        remove.onclick = async () => {
-          if (!confirm("Permanently delete only the older unencrypted copy?"))
-            return;
-          try {
-            await exclusive(() => {
-              localStorage.removeItem(legacyKey);
-              legacy = null;
-            });
-            settings();
-          } catch {
-            toast("Could not remove the old copy. Reload and try again.");
-          }
-        };
-        $("#privacy").prepend(warning, remove);
-      }
       $("#saveJobs").checked = jobs;
       $("#lock").onclick = async () => {
         await pending;
@@ -268,20 +208,19 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           async () => {
             await verify();
             const key = await derive($("#pass").value);
-            await commit(key, saveLibrary(read(), jobs));
+            await commit(key, jobs);
             credentials = key;
             saved();
             modal.close();
           },
         );
-    } else if (raw !== null) {
+    } else if (store.mode() === "protected") {
       panel(
         "Unlock résumé library",
-        `${legacy !== null ? "<p>An older unencrypted copy also exists. Unlock to manage it.</p>" : ""}<p>Enter your passphrase or close to work in a temporary session. Unlocking replaces temporary edits.</p>${password}
+        `<p>Enter your passphrase or close to work in a temporary session. Unlocking replaces temporary edits.</p>${password}
       <div class="actions"><button id="unlock" class="primary">Unlock</button>${erase}</div>`,
         async () => {
-          const { key, data } = await verify();
-          const library = restoreLibrary(data);
+          const { key, library, jobs: include } = await verify();
           if (
             dirty &&
             !confirm(
@@ -291,44 +230,31 @@ export function privacy({ open, read, replace, toast, disconnect }) {
             return;
           replace(library);
           credentials = key;
-          jobs = data.jobs;
+          jobs = include;
           activity();
           saved();
           modal.close();
         },
       );
-    } else {
-      const migrate = legacy !== null;
+    } else if (store.mode() !== "session") {
       panel(
-        migrate ? "Protect your saved résumé" : "Save in this browser",
+        "Saved workspace unavailable",
+        `<p>Folio cannot open this saved workspace. Close to work temporarily without changing it.</p>${erase}`,
+        () => {},
+      );
+    } else {
+      panel(
+        "Save in this browser",
         `
-      <p>${migrate ? "An older unencrypted résumé is still on this device. Encrypt it or delete it. Closing leaves it unchanged." : "By default, changes disappear when you reload or close this tab."}</p>
+      <p>By default, changes disappear when you reload or close this tab.</p>
       <p>Encryption protects locked data. A compromised device can read it while unlocked. Folio locks after 15 minutes of inactivity or on reload.</p>
       <label class="choice"><input type="checkbox" required id="saveResume">Encrypt my base profile and all résumés, including their names</label>
       ${historyChoice}${newPassword}
-      <div class="actions"><button id="enable" class="primary">${migrate ? "Encrypt existing résumé" : "Enable saving"}</button>${migrate ? erase : ""}</div>`,
+      <div class="actions"><button id="enable" class="primary">Enable saving</button></div>`,
         async () => {
           const include = $("#saveJobs").checked;
-          const source = migrate ? newLibrary(JSON.parse(legacy)) : read();
-          if (
-            migrate &&
-            dirty &&
-            !confirm("Replace temporary edits with the older résumé?")
-          )
-            return;
-          if (
-            migrate &&
-            !include &&
-            source.documents.some((r) => r.posting || r.review) &&
-            !confirm(
-              "Exclude job details and remove them from storage? They will be lost.",
-            )
-          )
-            return;
-          const data = saveLibrary(source, include);
           const key = await derive($("#pass").value);
-          await commit(key, data, migrate);
-          if (migrate) replace(restoreLibrary(data));
+          await commit(key, include);
           credentials = key;
           jobs = include;
           activity();
@@ -339,9 +265,10 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     }
   }
   $("#storage").onclick = settings;
-  if (raw !== null || legacy !== null) {
-    status(raw !== null ? "Locked" : "Unencrypted data");
+  const stored = () => store.mode() !== "session";
+  if (stored()) {
+    status(store.mode() === "protected" ? "Locked" : "Unavailable");
     settings();
   } else status("Session only");
-  return { save, stored: () => raw !== null || legacy !== null };
+  return { save, stored };
 }
