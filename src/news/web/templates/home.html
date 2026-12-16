@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block main %}
+    <main class="wrap">
+      <div class="hero">
+        <time datetime="{{ today }}">{{ today.strftime("%A, %B %-d, %Y") }}</time>
+        <h1>AI news, simplified.</h1>
+        <p>A daily briefing in plain English, with links to every source.</p>
+      </div>
+      <div class="board">
+        <aside id="latest">
+          <div class="day">
+            <h2>Just in</h2>
+            <small>Latest articles</small>
+          </div>
+          <div class="stream">
+            {% for item in pending if web_link(item.link) %}
+            <a class="item" href="{{ item.link }}">
+              <div class="outlet">
+                <span class="badge">{{ item.source[:1] }}</span>{{ item.source }}
+                <time datetime="{{ item.first_seen }}">{{ relative(item.first_seen,now) }}</time>
+              </div>
+              <h3>{{ item.title }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></h3>
+            </a>
+            {% else %}<p class="empty">No new articles yet.</p>{% endfor %}
+          </div>
+        </aside>
+        <div class="feed" id="briefing">
+          <div class="day">
+            <h2>Daily briefing</h2>
+            <label class="filter"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z" /></svg
+              ><select aria-label="Filter stories by topic">
+                <option value="">All topics</option>
+                {% for topic in topics %}<option>{{ topic }}</option>{% endfor %}
+              </select
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg
+            ></label>
+          </div>
+          <p id="no-matches" class="empty" hidden>No matching stories in the loaded days.</p>
+          {% include "days.html" %}
+        </div>
+      </div>
+    </main>
+{% endblock %}

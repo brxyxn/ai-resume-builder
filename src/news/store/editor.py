@@ -2,6 +2,7 @@ from dataclasses import asdict, dataclass
 
 from .articles import Article
 from .articles import Store as ArticleStore
+from .stories import NewStory
 
 
 @dataclass(frozen=True)
@@ -9,19 +10,6 @@ class StoryRef:
     id: str
     day: str
     headline: str
-
-
-@dataclass
-class NewStory:
-    id: str
-    day: str
-    rank: int
-    headline: str
-    summary: str
-    why: str
-    topic: str
-    created: str
-    sources: list[dict]
 
 
 @dataclass

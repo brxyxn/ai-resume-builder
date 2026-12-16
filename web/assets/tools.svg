@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200">
+  <rect width="220" height="200" fill="#b9a7ff"/>
+  <defs><g id="form"><rect x="43" y="36" width="134" height="128" rx="15"/></g></defs>
+  <g fill="none" stroke="#101214" stroke-width="1.8">
+    <use href="#form" transform="rotate(0 110 100) translate(110 100) scale(1.000) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(3 110 100) translate(110 100) scale(0.964) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(6 110 100) translate(110 100) scale(0.928) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(9 110 100) translate(110 100) scale(0.892) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(12 110 100) translate(110 100) scale(0.856) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(15 110 100) translate(110 100) scale(0.820) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(18 110 100) translate(110 100) scale(0.784) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(21 110 100) translate(110 100) scale(0.748) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(24 110 100) translate(110 100) scale(0.712) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(27 110 100) translate(110 100) scale(0.676) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(30 110 100) translate(110 100) scale(0.640) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(33 110 100) translate(110 100) scale(0.604) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(36 110 100) translate(110 100) scale(0.568) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(39 110 100) translate(110 100) scale(0.532) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(42 110 100) translate(110 100) scale(0.496) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(45 110 100) translate(110 100) scale(0.460) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(48 110 100) translate(110 100) scale(0.424) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(51 110 100) translate(110 100) scale(0.388) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(54 110 100) translate(110 100) scale(0.352) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(57 110 100) translate(110 100) scale(0.316) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(60 110 100) translate(110 100) scale(0.280) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(63 110 100) translate(110 100) scale(0.244) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(66 110 100) translate(110 100) scale(0.208) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(69 110 100) translate(110 100) scale(0.172) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(72 110 100) translate(110 100) scale(0.136) translate(-110 -100)"/>
+    <use href="#form" transform="rotate(75 110 100) translate(110 100) scale(0.100) translate(-110 -100)"/>
+  </g>
+</svg>

@@ -70,13 +70,16 @@ class Store:
             raise
         return True
 
-    def _rows(self, pk: str, limit: int | None = None):
+    def _rows(self, pk: str, limit: int | None = None, *, before: str | None = None):
+        condition = Key("pk").eq(pk)
+        if before:
+            condition &= Key("sk").lt(before)
         options = {}
         while limit is None or limit > 0:
             if limit is not None:
                 options["Limit"] = limit
             result = self.table.query(
-                KeyConditionExpression=Key("pk").eq(pk),
+                KeyConditionExpression=condition,
                 ScanIndexForward=False,
                 **options,
             )

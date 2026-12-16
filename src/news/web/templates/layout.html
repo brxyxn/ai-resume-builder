@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Daily briefing{% endblock %} · simplifAId</title>
+    <link rel="stylesheet" href="/static/{{ assets['board.css'] }}" />
+    <script src="/static/{{ assets['htmx.js'] }}" defer></script>
+    <script src="/static/{{ assets['board.js'] }}" defer></script>
+  </head>
+  <body class="{{ 'story' if detail else 'home' }}">
+    <header>
+      <div class="wrap row">
+        <a class="brand" href="/" aria-label="simplifAId home">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M0 18Q16 16 18 0Q20 16 36 18Q20 20 18 36Q16 20 0 18" />
+            <path d="M23 6Q29 5 30 0Q31 5 36 6Q31 7 30 13Q29 7 23 6" />
+          </svg>
+          <span>simplif<em>AI</em>d</span></a
+        >
+        <div class="right">
+          <a class="jump" href="/#latest">Just in</a
+          ><button class="theme" aria-label="Dark mode" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" /></svg
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+              />
+            </svg></button
+          ><a class="primary" href="/#briefing">Daily briefing <span>↓</span></a>
+        </div>
+      </div>
+    </header>
+    {% block main %}{% endblock %}
+    <footer><a href="/">simplifAId</a>AI news, simplified.</footer>
+  </body>
+</html>

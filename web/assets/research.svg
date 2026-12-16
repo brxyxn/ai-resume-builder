@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200">
+  <rect width="220" height="200" fill="#84dcfa"/>
+  <defs><g id="form"><ellipse cx="0" cy="0" rx="53" ry="24"/></g></defs>
+  <g fill="none" stroke="#101214" stroke-width="1.8">
+    <use href="#form" transform="translate(71 53.0) rotate(-45)"/>
+    <use href="#form" transform="translate(74 56.6) rotate(-40)"/>
+    <use href="#form" transform="translate(77 60.2) rotate(-35)"/>
+    <use href="#form" transform="translate(80 63.8) rotate(-30)"/>
+    <use href="#form" transform="translate(83 67.4) rotate(-25)"/>
+    <use href="#form" transform="translate(86 71.0) rotate(-20)"/>
+    <use href="#form" transform="translate(89 74.6) rotate(-15)"/>
+    <use href="#form" transform="translate(92 78.2) rotate(-10)"/>
+    <use href="#form" transform="translate(95 81.8) rotate(-5)"/>
+    <use href="#form" transform="translate(98 85.4) rotate(0)"/>
+    <use href="#form" transform="translate(101 89.0) rotate(5)"/>
+    <use href="#form" transform="translate(104 92.6) rotate(10)"/>
+    <use href="#form" transform="translate(107 96.2) rotate(15)"/>
+    <use href="#form" transform="translate(110 99.8) rotate(20)"/>
+    <use href="#form" transform="translate(113 103.4) rotate(25)"/>
+    <use href="#form" transform="translate(116 107.0) rotate(30)"/>
+    <use href="#form" transform="translate(119 110.6) rotate(35)"/>
+    <use href="#form" transform="translate(122 114.2) rotate(40)"/>
+    <use href="#form" transform="translate(125 117.8) rotate(45)"/>
+    <use href="#form" transform="translate(128 121.4) rotate(50)"/>
+    <use href="#form" transform="translate(131 125.0) rotate(55)"/>
+    <use href="#form" transform="translate(134 128.6) rotate(60)"/>
+    <use href="#form" transform="translate(137 132.2) rotate(65)"/>
+    <use href="#form" transform="translate(140 135.8) rotate(70)"/>
+    <use href="#form" transform="translate(143 139.4) rotate(75)"/>
+    <use href="#form" transform="translate(146 143.0) rotate(80)"/>
+    <use href="#form" transform="translate(149 146.6) rotate(85)"/>
+  </g>
+</svg>

@@ -9,3 +9,10 @@ dist/
 build/
 .dynamo-id
 .idea
+web/node_modules/
+src/news/web/static/
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+infra/backend.hcl
