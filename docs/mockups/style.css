@@ -11,6 +11,7 @@
   --dim: #526074;
   --line: #e5e7eb;
   --bg: #fff;
+  --slate: #e2e8f0;
   --paper: white;
   --tint: #f1f5f9;
   --accent-dark: #0066ac;
@@ -200,17 +201,18 @@ header .wrap {
   grid-template-columns: minmax(0, 2.12fr) minmax(280px, 1fr);
   align-items: start;
   gap: 38px;
-  background: var(--frame);
+  background: var(--slate);
   border-radius: 16px;
   padding: 32px 38px 40px;
-  color: white;
+  color: var(--ink);
   box-shadow: 0 16px 36px -20px #0f172a66;
+}
+.night .board {
+  background: var(--frame);
 }
 aside {
   grid-column: 2;
   grid-row: 1;
-  --dim: #cbd5e1;
-  --hover: var(--accent-light);
 }
 .feed {
   grid-column: 1;
@@ -230,7 +232,7 @@ h2 {
 section h2 small {
   font-size: 13px;
   font-weight: 450;
-  color: #cbd5e1;
+  color: var(--dim);
 }
 section h2 {
   margin-bottom: 20px;
@@ -441,7 +443,7 @@ aside .day small {
 .item {
   display: block;
   padding: 21px 0;
-  border-bottom: 1px solid #343b44;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
 }
 .outlet {
   font-size: 13px;
@@ -486,9 +488,6 @@ section + section {
   margin-top: 32px;
 }
 
-aside .day small {
-  color: var(--dim);
-}
 .more {
   background: var(--accent);
   display: block;
@@ -503,8 +502,6 @@ aside .day small {
   background: var(--accent-light);
   color: #15171a;
 }
-.more:focus-visible,
-.filter select:focus-visible,
 footer a:focus-visible {
   outline-color: var(--accent-light);
 }
@@ -626,7 +623,7 @@ footer a:hover {
   }
   .item {
     min-width: min(305px, 85%);
-    background: #242830;
+    background: var(--paper);
     border: 0;
     scroll-snap-align: start;
     border-radius: 8px;

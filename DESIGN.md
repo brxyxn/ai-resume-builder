@@ -29,7 +29,7 @@ list on a shared story page. Preserve visible outlet names and link labels.
   with optical size 32. Scale to 48px on the smallest screens. Use 16px body
   copy on cards and a larger lead on story pages.
 - Use a continuous white page in light mode with a dark green-black title
-  (#112220) and near-black board (#15171a). In dark mode, use charcoal
+  (#112220) and slate board (`--slate`, #e2e8f0). In dark mode, use charcoal
   (#101216) behind the board (#07090b). Keep the footer #15171a in both
   themes. Set the date in deep blue on pale blue (#e6f5ff).
 - Reserve navy (#0f172a) for the explanation on the story page.
