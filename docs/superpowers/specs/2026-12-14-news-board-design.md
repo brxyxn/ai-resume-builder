@@ -60,8 +60,7 @@ deactivated). Discord delivery is dropped entirely.
   SecureString with the default `aws/ssm` key.
 - Times shown and "days" grouped in **America/Guatemala**.
 - DNS for xyx.dev stays at Cloudflare; news.xyx.dev is **proxied** (orange cloud).
-- Owner's stack rules (global CLAUDE.md): default branch `master`; self-hosted runners
-  `[self-hosted, Linux, X64]`, every job in a container; GitHub environments `dev`/`prod` for
+- Owner's stack rules (global CLAUDE.md): default branch `master`; GitHub-hosted Ubuntu runners, every job in a container; GitHub environments `dev`/`prod` for
   per-deployment secrets; Sentry for errors. This project is a deliberate exception to the usual
   Docker + GHCR + Dokploy deployment, because the point is low-cost serverless hosting.
 
@@ -207,10 +206,10 @@ Substack or similar.
 
 - OpenTofu state in a small S3 bucket with native S3 locking (`use_lockfile`), no DynamoDB lock
   table (keeps capacity for the app). The bucket is bootstrapped once by hand (runbook).
-- CI in containers on self-hosted runners runs Ruff, mypy, pytest with DynamoDB Local,
+- CI in containers on GitHub-hosted Ubuntu runs Ruff, mypy, pytest with DynamoDB Local,
   pnpm asset builds, ZIP checks and OpenTofu format, validation and tests. Feed checks are advisory.
 
-- The owner builds CI/CD. Start with manually approved releases of tested master artifacts
+- The owner manages CD. Start with manually approved releases of tested master artifacts
   through GitHub OIDC and OpenTofu. Follow the [deployment guide](../../deploy.md) for
   collector, editor and web stages. Verify duplicate handling before scheduling the editor.
   Only the public site stage needs Cloudflare credentials.

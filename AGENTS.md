@@ -8,6 +8,6 @@ Use Conventional Commits for every new PR title. Write a lowercase type,
 an optional scope, and a concise description, for example
 `feat(web): render daily news stories` or `docs: explain AWS deployment`.
 
-The owner creates the CI/CD workflows. Tell them when a deployable artifact
+CI uses GitHub-hosted Ubuntu. The owner manages CD. Tell them when a deployable artifact
 is ready, what it needs in AWS, how to verify it and what remains untested.
 Explain deployment decisions in terms a new AWS user can follow.

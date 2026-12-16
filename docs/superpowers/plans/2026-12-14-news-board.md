@@ -24,7 +24,7 @@ Read `docs/superpowers/specs/2026-12-14-news-board-design.md` before implementat
 - Never store or log a raw visitor IP. Client IP is read only from `CF-Connecting-IP`, only after the origin-secret check.
 - Secrets only in SSM Parameter Store SecureString (`/simplifaid/openai_api_key`, `/simplifaid/origin_secret`, `/simplifaid/ip_pepper`). No Secrets Manager, no Route 53.
 - Default branch `master`. Milestone PRs against master of ~1000 changed lines, each green on lint/typecheck/tests. Commit messages end with the attribution line from the session.
-- CI: `runs-on: [self-hosted, Linux, X64]`, every job in a container, no fixed host ports.
+- CI: `runs-on: ubuntu-24.04`, every job in a container, no fixed host ports.
 - JS tooling with pnpm only.
 
 ## Review Focus
@@ -272,17 +272,14 @@ Bootstrap a private versioned S3 state bucket and the GitHub OIDC role with the 
 ### Task 14: GitHub Actions
 
 **Files:**
-- The owner creates the CI/CD workflows. Notify them as each artifact becomes available. The collector and editor build today with `scripts/build-lambdas.sh`. Add web packaging when the templates and assets exist.
-- For each function export locked dependencies with `uv export --locked --no-dev --no-emit-project --extra <function>`. Install into a fresh staging directory with `uv pip install --target <stage> --python-platform aarch64-manylinux2014 --python-version 3.13 --only-binary :all: -r <requirements>`. Copy shared modules and the selected package under `news/` at ZIP root. Keep function-specific imports lazy. Include feed YAML or built web assets and templates as applicable. Verify handler paths and package data in `dist/{fetcher,editor,web}.zip`.
-- Run CI on PRs and master pushes in containers on the specified runners.
-  - `python` uses a Python 3.13 uv image and a DynamoDB Local service at `http://dynamodb:8000`. Set DYNAMODB_ENDPOINT, sync all extras from the lockfile, run Ruff check and format check, mypy on src and pytest. Build and inspect all three ZIPs after receiving web assets.
-  - `web-assets` installs with frozen pnpm lockfile, runs `pnpm -C web build` and uploads static assets for packaging.
-  - `infra`: `ghcr.io/opentofu/opentofu` container; fmt, validate, test.
-  - `feeds`: `uv run scripts/check_feeds.py`, `continue-on-error: true`.
+- [x] Run `.github/workflows/ci.yml` on GitHub-hosted Ubuntu in a Python 3.13 container for PRs and pushes to master.
+- [x] Install locked dependencies, run Ruff, mypy, pytest with DynamoDB Local and compile the web assets.
+- [x] Build and inspect all three Linux ARM64 ZIPs before OpenTofu validation and mocked tests. Live feed checks are advisory.
+- [x] Publish ZIPs and SHA256SUMS on successful master pushes for the owner-managed deployment.
 - Owner-managed release from tested master artifacts via GitHub OIDC and the protected prod environment. Review and apply the same saved OpenTofu plan. Start with manual releases.
 
-- [ ] **Step 1:** Owner verifies workflow jobs against the deployment guide and runs actionlint.
-- [ ] **Step 2:** Owner merges CI/CD through a PR.
+- [x] **Step 1:** Validate the workflow with actionlint and run local checks.
+- [ ] **Step 2:** Owner merges CI through a PR.
 
 ### Task 15: Go-live check
 

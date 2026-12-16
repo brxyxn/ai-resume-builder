@@ -75,3 +75,11 @@ origin header, including asset requests.
 
 Follow the [AWS deployment guide](docs/deploy.md) for the collector,
 private AWS preview, optional editor, public site and CI/CD handoff.
+
+## Continuous integration
+
+[CI](.github/workflows/ci.yml) checks pull requests and pushes to master on
+GitHub-hosted Ubuntu. A successful master run publishes all three Lambda
+ZIPs and their checksums for seven days. Follow the
+[artifact handoff](docs/deploy.md#7-your-cicd-handoff) for a manual release.
+CI does not deploy to AWS.

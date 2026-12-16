@@ -225,13 +225,28 @@ curl -sS -o /dev/null -w '%{http_code}\n' "https://$(tofu -chdir=infra output -r
 
 ## 7. Your CI/CD handoff
 
-Run the checks from step 1 on PRs and master. Keep untrusted PRs isolated
-from deployment runners, Docker sockets and AWS credentials. Transfer only
-tested ZIPs with their SHA256SUMS from a trusted master commit. Restore them
-under dist/ and verify checksums before planning. Linux runners can use
-`sha256sum` instead of shasum. Keep the deployment settings in a protected
-environment and reproduce the complete variables file for every release.
-Omitting a previously enabled flag can plan removal of that stage.
+[CI](../.github/workflows/ci.yml) runs in a Python container on GitHub-hosted
+Ubuntu for pull requests and pushes to master. It runs the local checks above,
+inspects the contents and architecture of all three ZIPs and tests mocked
+infrastructure plans. The live feed check is advisory. CI uses no deployment
+credentials. Run the optional ARM64 smoke test separately to execute the
+packaged handlers.
+
+After a green master push, open **Actions → CI → the run → Artifacts**.
+The artifact named `lambdas-<full commit SHA>` contains the three ZIPs and
+SHA256SUMS for seven days. For a manual release, check out that same commit,
+use a clean dist/ directory, then download and verify the artifact. Replace
+RUN_ID with the numeric ID from the successful master run.
+
+```sh
+gh run download RUN_ID --name "lambdas-$(git rev-parse HEAD)" --dir dist
+shasum -a 256 -c dist/SHA256SUMS
+```
+
+Linux runners can use `sha256sum` instead of shasum. Keep the deployment
+settings in a protected environment and reproduce the complete variables
+file for every release. Omitting a previously enabled flag can plan removal
+of that stage.
 
 CD answers “which tested commit should AWS run?” Use GitHub environment
 `prod`, restrict deployment branches to master and start with a manual
