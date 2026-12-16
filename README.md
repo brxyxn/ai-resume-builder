@@ -13,13 +13,19 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
 
+## My résumés
+
+Onboarding creates a reusable base profile and opens a separate working résumé. Open **My résumés** or click the document title to switch, rename, duplicate, view plain text or delete a working copy. Open **Base profile** to edit information for future applications. **Update base from this résumé** replaces the profile after confirmation and leaves existing copies alone.
+
+**Tailor for a job** starts from the base profile by default. You can select a different source. Give the copy a name and paste the job description in Job match. Copies keep the layout, theme, section order and imported ATS baseline. Without an import, a new tailored copy uses the source content as its baseline. Each copy starts with an empty posting and review.
+
 ## Private local storage
 
-Open **Preferences → Storage and privacy** to opt into saving one résumé in this browser profile on this site. Choose a unique passphrase of at least 12 characters. Check the separate job option to include the current posting, AI review and recommendation progress. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
+Open **Preferences → Storage and privacy** to opt into saving the base profile and all working copies in this browser profile on this site. Résumé names are included, so leave sensitive job information out of names. Choose a unique passphrase of at least 12 characters. Check the separate job option to include postings, AI reviews and recommendation progress across all copies. Otherwise those details disappear on lock or reload. Text you accept into your résumé becomes part of the résumé. AI credentials stay in memory. AI requests still send the fields you approve to your chosen provider.
 
 Wait for **Résumé saved** or **Saved securely** before leaving. Open **Preferences → Storage and privacy** to lock, change your passphrase, turn off job saving or delete local data. If saving fails, copy your edits before leaving or locking. A reload or 15 minutes of inactivity locks an encrypted session and disconnects AI. Close the unlock dialog to work temporarily. Unsaved edits made in that temporary session cannot be merged automatically.
 
-Older unencrypted data stays untouched until you explicitly migrate or delete it. Migration verifies the encrypted copy before removing the old record. Close older Folio tabs first. If both records exist, unlock and review the encrypted copy before deleting the old one in storage settings.
+Older encrypted single résumés open as a working copy and a separate base profile. The base excludes the posting and review. The next successful save writes the library format. Older unencrypted data stays untouched until you explicitly migrate or delete it. Migration verifies the encrypted copy before removing the old record. Close older Folio tabs first. If both records exist, unlock and review the encrypted copy before deleting the old one in storage settings.
 
 Folio uses Web Crypto and Web Locks on HTTPS or localhost. Each save uses AES-256-GCM with a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are written to localStorage. Encryption protects locked copies. A compromised browser, extension or computer can capture your passphrase and unlocked data. Anyone with access to this browser profile can erase site data. Clearing site data or losing the passphrase can cause permanent loss. There is no cloud backup or recovery service.
 

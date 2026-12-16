@@ -1168,3 +1168,73 @@ dialog:has(#draft) {
     flex: 1 1 45%;
   }
 }
+
+#workBar,
+.docRow,
+.docTools,
+#renameForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#workBar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#tailor {
+  color: var(--violet);
+}
+#baseNote {
+  background: #f5f1ff;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+#documents {
+  margin: 16px 0;
+  max-height: 32dvh;
+  overflow: auto;
+}
+.docRow {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+.docRow [data-document] {
+  flex: 1;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.docRow small {
+  display: block;
+  font-weight: 450;
+  margin-top: 4px;
+}
+.docRow [aria-current] {
+  background: #f5f1ff;
+  color: var(--violet);
+}
+.docRow [data-delete-copy]:hover {
+  color: #aa342c;
+}
+.docTools {
+  flex-wrap: wrap;
+}
+#renameForm {
+  width: 100%;
+  align-items: end;
+  flex-wrap: wrap;
+}
+#renameForm label {
+  flex: 1;
+  min-width: 130px;
+  margin: 0;
+}
+#collection button,
+#createCopy button {
+  white-space: normal;
+}

@@ -30,8 +30,8 @@
           /></svg
         >Folio
       </div>
-      <button id="rename" title="Rename résumé">
-        <span></span><i data-i="pencil"></i>
+      <button id="rename" title="My résumés" aria-haspopup="dialog">
+        <i data-i="files"></i><span></span><i data-i="chevron-down"></i>
       </button>
       <div class="spacer"></div>
       <span id="saved" role="status">Session only</span>
@@ -64,6 +64,11 @@
         </nav>
         <div id="content">
           <div id="overview">
+            <div id="workBar">
+              <button id="library"><i data-i="files"></i>My résumés</button>
+              <button id="tailor"><i data-i="plus"></i>Tailor for a job</button>
+            </div>
+            <p id="baseNote" hidden>Editing your base profile. Changes apply to future copies only.</p>
             <button class="outline" id="import">
               <i data-i="file-plus-2"></i>Import résumé
               <small>PDF or DOCX</small>

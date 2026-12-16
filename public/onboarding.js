@@ -9,6 +9,7 @@ export function onboarding({
   stored,
   read,
   load,
+  start,
   open,
   updateLayout,
   icon,
@@ -49,7 +50,7 @@ export function onboarding({
     banner.hidden = !demo;
     $("#storage").disabled = demo;
     $("#import").hidden = demo;
-    load(demo ? structuredClone(example) : read());
+    start(demo ? structuredClone(example) : read());
     $("#rename").focus();
   }
 
@@ -202,7 +203,7 @@ export function onboarding({
     screen(
       3,
       first ? "You’re ready, " + first : "Your workspace is ready",
-      "You can keep editing your résumé in the workspace.",
+      "Your first résumé is a separate copy. You can edit your base profile in My résumés.",
       "<dl></dl>",
     );
     for (const [label, value] of [

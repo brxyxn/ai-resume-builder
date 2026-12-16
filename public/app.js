@@ -1,3 +1,5 @@
+import { newLibrary } from "./library.js";
+import { libraryUI } from "./library-ui.js";
 import { onboarding } from "./onboarding.js";
 import { privacy } from "./privacy.js";
 import { gallery, arrange } from "./gallery.js";
@@ -41,6 +43,7 @@ const escape = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 let r = blank();
+let library = newLibrary(r);
 let config, toastTimer, request;
 const modal = $("#modal");
 function toast(text) {
@@ -61,7 +64,9 @@ modal.onclose = () => {
   $("#body").replaceChildren();
 };
 function refresh() {
-  $("#rename span").textContent = r.name;
+  const base = library?.active === 0;
+  $("#rename span").textContent = base ? "Base profile" : r.name;
+  $("#baseNote").hidden = !base;
   document.title = "Folio — Resume builder";
   $("#template").value = r.template;
   $("#layoutName").textContent = current(r).name;
@@ -331,6 +336,7 @@ $("#edit").onclick = (e) => {
   }
 };
 function tab(name) {
+  if (name === "job" && library?.active === 0) return collection.create();
   for (const btn of all("[data-tab]")) {
     const active = btn.dataset.tab === name;
     btn.setAttribute("aria-pressed", active);
@@ -371,19 +377,6 @@ $("#templates").onclick = () =>
     } else $("#content").scrollTop = 0;
   });
 $("#sections").onclick = () => arrange(r, open, escape, updateLayout);
-$("#rename").onclick = () => {
-  open(
-    "Resume settings",
-    '<label>Resume name<input id="name" maxlength="70" value="' +
-      escape(r.name) +
-      '"></label><p>Open Preferences → Storage and privacy to manage encrypted saving.</p><div class="actions"><button class="primary" id="update">Save name</button></div>',
-  );
-  $("#update").onclick = () => {
-    r.name = $("#name").value.trim() || "Untitled resume";
-    save();
-    modal.close();
-  };
-};
 $("#posting").oninput = (e) => {
   r.posting = e.target.value;
   save();
@@ -641,6 +634,7 @@ function settings(after) {
   };
 }
 function review(path, draft) {
+  if (library?.active === 0) return collection.create(false);
   const position = path.startsWith("experience.");
   const job = path === "job";
   if (job && !r.posting.trim()) {
@@ -823,11 +817,33 @@ function loadResume(resume) {
   tab("edit");
   refresh();
 }
+function openLibrary(next) {
+  library = next;
+  loadResume(library.documents[library.active]);
+}
+const collection = libraryUI({
+  read: () => library,
+  open,
+  save,
+  icon,
+  escape,
+  select(index, job) {
+    modal.close();
+    library.active = index;
+    if (document.body.classList.contains("expanded")) togglePreview();
+    openLibrary(library);
+    persist();
+    if (job) {
+      tab("job");
+      $("#posting").focus();
+    }
+  },
+});
 loadResume(r);
 const { save: persist, stored } = privacy({
   open,
-  read: () => r,
-  replace: loadResume,
+  read: () => library ?? newLibrary(r),
+  replace: openLibrary,
   toast,
   disconnect: () => {
     config = null;
@@ -837,7 +853,11 @@ const { save: persist, stored } = privacy({
 const setup = onboarding({
   stored,
   read: () => r,
-  load: loadResume,
+  load(resume) {
+    library = null;
+    loadResume(resume);
+  },
+  start: (resume) => openLibrary(newLibrary(resume)),
   open,
   updateLayout,
   icon,
@@ -1029,7 +1049,7 @@ function showDraft(state) {
   $("#cancelImport").onclick = () => modal.close();
   $("#confirmImport").onclick = () => {
     const { posting, template, name, ...content } = draft;
-    r = {
+    r = library.documents[library.active] = {
       ...draft,
       layout: r.layout,
       orders: r.orders,

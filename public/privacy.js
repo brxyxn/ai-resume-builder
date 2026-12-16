@@ -1,12 +1,5 @@
-import {
-  vaultKey,
-  legacyKey,
-  derive,
-  seal,
-  decrypt,
-  snapshot,
-  restore,
-} from "./vault.js";
+import { newLibrary, saveLibrary, restoreLibrary } from "./library.js";
+import { vaultKey, legacyKey, derive, seal, decrypt } from "./vault.js";
 
 const idle = 15 * 60 * 1000;
 const $ = (s) => document.querySelector(s);
@@ -17,7 +10,7 @@ const newPassword = `
 const password =
   '<label>Current passphrase<input id="currentPass" type="password" autocomplete="current-password" required></label>';
 const historyChoice =
-  '<label class="choice"><input id="saveJobs" type="checkbox">Include job description, AI review and progress</label>';
+  '<label class="choice"><input id="saveJobs" type="checkbox">Include job descriptions, AI reviews and progress for all résumés</label>';
 const erase = '<button type="button" id="erase">Delete local data</button>';
 
 export function privacy({ open, read, replace, toast, disconnect }) {
@@ -109,7 +102,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   }
   async function commit(key, data, migrate = false) {
     const next = await seal(key, data);
-    if (migrate) restore(await decrypt(key, next));
+    if (migrate) restoreLibrary(await decrypt(key, next));
     await exclusive(() => {
       localStorage.setItem(vaultKey, next);
       raw = next;
@@ -131,7 +124,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     pending = pending.then(async () => {
       if (id !== revision) return;
       try {
-        await commit(credentials, snapshot(read(), jobs));
+        await commit(credentials, saveLibrary(read(), jobs));
         if (id === revision) saved();
       } catch (err) {
         failed = true;
@@ -215,7 +208,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       panel(
         "Encrypted storage",
         `
-      <p>Your résumé saves in this browser. Folio locks after 15 minutes of inactivity or on reload. Temporary job details disappear on lock.</p>
+      <p>Your base profile and all résumés save in this browser. Folio locks after 15 minutes of inactivity or on reload. Temporary job details disappear on lock.</p>
       ${historyChoice}
       <div class="actions"><button class="primary">Save preferences</button><button type="button" class="outline" id="lock">Lock now</button></div>
       <div class="actions"><button type="button" id="changePass">Change passphrase</button>${erase}</div>`,
@@ -225,11 +218,11 @@ export function privacy({ open, read, replace, toast, disconnect }) {
             jobs &&
             !include &&
             !confirm(
-              "Remove saved job details and review? They will remain in this tab until locked.",
+              "Remove saved job details and reviews from all résumés? They will remain in this tab until locked.",
             )
           )
             return;
-          await commit(credentials, snapshot(read(), include));
+          await commit(credentials, saveLibrary(read(), include));
           jobs = include;
           saved();
           modal.close();
@@ -275,7 +268,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           async () => {
             await verify();
             const key = await derive($("#pass").value);
-            await commit(key, snapshot(read(), jobs));
+            await commit(key, saveLibrary(read(), jobs));
             credentials = key;
             saved();
             modal.close();
@@ -283,20 +276,20 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         );
     } else if (raw !== null) {
       panel(
-        "Unlock résumé",
+        "Unlock résumé library",
         `${legacy !== null ? "<p>An older unencrypted copy also exists. Unlock to manage it.</p>" : ""}<p>Enter your passphrase or close to work in a temporary session. Unlocking replaces temporary edits.</p>${password}
       <div class="actions"><button id="unlock" class="primary">Unlock</button>${erase}</div>`,
         async () => {
           const { key, data } = await verify();
-          const resume = restore(data);
+          const library = restoreLibrary(data);
           if (
             dirty &&
             !confirm(
-              "Replace this tab’s temporary edits with the saved résumé?",
+              "Replace this tab’s temporary edits with the saved library?",
             )
           )
             return;
-          replace(resume);
+          replace(library);
           credentials = key;
           jobs = data.jobs;
           activity();
@@ -311,12 +304,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         `
       <p>${migrate ? "An older unencrypted résumé is still on this device. Encrypt it or delete it. Closing leaves it unchanged." : "By default, changes disappear when you reload or close this tab."}</p>
       <p>Encryption protects locked data. A compromised device can read it while unlocked. Folio locks after 15 minutes of inactivity or on reload.</p>
-      <label class="choice"><input type="checkbox" required id="saveResume">Save my résumé with encryption</label>
+      <label class="choice"><input type="checkbox" required id="saveResume">Encrypt my base profile and all résumés, including their names</label>
       ${historyChoice}${newPassword}
       <div class="actions"><button id="enable" class="primary">${migrate ? "Encrypt existing résumé" : "Enable saving"}</button>${migrate ? erase : ""}</div>`,
         async () => {
           const include = $("#saveJobs").checked;
-          const source = migrate ? JSON.parse(legacy) : read();
+          const source = migrate ? newLibrary(JSON.parse(legacy)) : read();
           if (
             migrate &&
             dirty &&
@@ -326,16 +319,16 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           if (
             migrate &&
             !include &&
-            (source.posting || source.review) &&
+            source.documents.some((r) => r.posting || r.review) &&
             !confirm(
               "Exclude job details and remove them from storage? They will be lost.",
             )
           )
             return;
-          const data = snapshot(source, include);
+          const data = saveLibrary(source, include);
           const key = await derive($("#pass").value);
           await commit(key, data, migrate);
-          if (migrate) replace(restore(data));
+          if (migrate) replace(restoreLibrary(data));
           credentials = key;
           jobs = include;
           activity();

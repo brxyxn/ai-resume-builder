@@ -169,7 +169,7 @@ export function drawPages(root, r, thumbnail = false) {
       }
     } else add("p", value);
   }
-  if (!page.children.length) add("p", "Start typing to preview your resume.");
+  if (!thumbnail && !page.children.length) add("p", "Start typing to preview your resume.");
   if (layout.page)
     for (const [i, sheet] of [...root.children].entries()) {
       const label = i + 1 + " / " + root.children.length;

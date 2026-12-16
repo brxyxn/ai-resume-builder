@@ -76,7 +76,8 @@ with sync_playwright() as p:
     resume = t.evaluate("""async password=>{
         const {derive,decrypt,vaultKey}=await import('./vault.js');
         const raw=localStorage.getItem(vaultKey);
-        return (await decrypt(await derive(password,JSON.parse(raw).salt),raw)).resume;
+        const data = await decrypt(await derive(password,JSON.parse(raw).salt),raw);
+        return data.documents[data.active].resume;
     }""", PASSPHRASE)
     for width in (320,1440):
         t.set_viewport_size({"width":width,"height":900})
