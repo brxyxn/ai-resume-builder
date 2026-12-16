@@ -867,7 +867,12 @@ const collection = libraryUI({
   },
 });
 loadResume(r);
-const { save: persist, stored } = privacy({
+const {
+  save: persist,
+  stored,
+  storageDetails,
+  chooseStorage,
+} = privacy({
   open,
   read: () => library ?? newLibrary(r),
   replace: openLibrary,
@@ -880,6 +885,9 @@ const { save: persist, stored } = privacy({
 const tour = workspaceTour({ open, displayTab, togglePreview, toast });
 const setup = onboarding({
   stored,
+  storageDetails,
+  chooseStorage,
+  configureAI: () => settings(undefined, true),
   read: () => r,
   load(resume) {
     tour.leaveWorkspace();

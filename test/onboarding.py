@@ -70,18 +70,34 @@ with sync_playwright() as p:
             break
         t.click("#setupNext")
     assert "Casey" in t.inner_text("#setup h1")
+    assert "Session only" in t.inner_text("#setup dl")
+    assert "Temporary" in t.inner_text("#setup dl")
     assert t.evaluate("localStorage.length + sessionStorage.length") == 0
     t.click("#setupBack")
+    assert t.get_attribute("#setupSession", "aria-pressed") == "true"
+    t.click("#setupPlain")
+    assert not t.is_checked("#acceptRisk")
+    t.click("#enable")
+    assert t.is_visible("#modal")
+    t.click("#close")
+    assert t.get_attribute("#setupSession", "aria-pressed") == "true"
+    assert t.evaluate("localStorage.length") == 0
     t.click("#setupAI")
     t.wait_for_selector("#provider")
     t.click("#close")
     t.click("#setupStorage")
-    t.check("#saveResume")
+    assert t.is_checked("#saveResume")
+    t.select_option("#idleMinutes", "15")
+    t.check("#saveJobs")
     t.fill("#pass", PASSPHRASE)
     t.fill("#repeat", PASSPHRASE)
     t.click("#enable")
     t.wait_for_selector("#modal", state="hidden")
+    t.wait_for_selector('#setupStorage[aria-pressed="true"]')
+    assert "Passphrase" in t.inner_text("#setupStorage")
     t.click("#setupNext")
+    for value in ["Save and protect", "Passphrase", "15 minutes", "Saved with résumés"]:
+        assert value in t.inner_text("#setup dl")
     t.click("#setupNext")
     assert "Original" in t.inner_text("#scores")
     assert "Casey" not in t.evaluate("JSON.stringify(localStorage)")
@@ -185,9 +201,14 @@ with sync_playwright() as p:
     assert t.input_value("#section-research textarea") == "Studied networks"
     t.click("#setupNext")
     assert "OpenAI · chat-mini" in t.inner_text("#setupAI")
+    t.click("#setupAI")
+    assert t.input_value("#model") == "chat-mini"
+    assert t.is_enabled("#connect")
+    t.click("#close")
+    assert calls == [{"text": source}] * 5
     assert t.evaluate("localStorage.length + sessionStorage.length") == 0
     t.click("#setupStorage")
-    t.check("#saveResume")
+    assert t.is_checked("#saveResume")
     t.fill("#pass", PASSPHRASE)
     t.fill("#repeat", PASSPHRASE)
     t.click("#enable")
@@ -255,6 +276,44 @@ with sync_playwright() as p:
             t.once("dialog", lambda dialog: dialog.accept())
             t.click("#setupBack")
     assert t.input_value("[data-path=full]") == "Pat Jones"
+    # No provider or passphrase is needed for explicitly unencrypted storage.
+    t = b.new_page(viewport={"width": 320, "height": 740})
+    t.on("pageerror", lambda e: errors.append(str(e)))
+    t.goto(f"http://127.0.0.1:{server.server_port}")
+    t.click("#scratch")
+    t.fill("[data-path=full]", "Original Name")
+    t.click("#setupNext")
+    t.click("#setupPlain")
+    t.check("#acceptRisk")
+    t.click("#enable")
+    t.wait_for_selector('#setupPlain[aria-pressed="true"]')
+    assert "Unencrypted" in t.inner_text("#setupPlain")
+    t.click("#setupBack")
+    t.fill("[data-path=full]", "Updated Name")
+    t.click("#setupNext")
+    assert t.get_attribute("#setupPlain", "aria-pressed") == "true"
+    t.click("#setupNext")
+    assert "Save on this device" in t.inner_text("#setup dl")
+    assert "Not connected" in t.inner_text("#setup dl")
+    t.click("#setupNext")
+    t.wait_for_selector('#saved:text-is("Saved locally")')
+    t.reload()
+    assert t.input_value("[data-path=full]") == "Updated Name"
+    assert not t.is_visible("#setup")
+    # When the browser blocks storage the session-only flow remains usable.
+    t = b.new_page()
+    t.on("pageerror", lambda e: errors.append(str(e)))
+    t.add_init_script("""Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("Storage blocked", "SecurityError") }
+    })""")
+    t.goto(f"http://127.0.0.1:{server.server_port}")
+    t.click("#scratch")
+    t.click("#setupNext")
+    assert t.is_disabled("#setupPlain") and t.is_disabled("#setupStorage")
+    assert "unavailable" in t.inner_text(".setupNotice")
+    t.click("#setupNext")
+    t.click("#setupNext")
+    t.wait_for_selector("#preferences")
     assert not errors, errors
     print("Onboarding passed")
     b.close()

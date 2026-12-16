@@ -6,7 +6,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
-from storage_helpers import PASSPHRASE, start_blank, wait_saved, unlock
+from storage_helpers import PASSPHRASE, wait_saved, unlock
 
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="public")
@@ -43,10 +43,10 @@ with sync_playwright() as p:
     def raw():
         return t.evaluate("JSON.stringify(localStorage)")
 
-    start_blank(t)
+    t.click("#scratch")
     t.fill("[data-path=full]", "Private Device User")
-    preferences()
-    t.check("#saveResume")
+    t.click("#setupNext")
+    t.click("#setupStorage")
     t.check("#useDevice")
     assert not t.is_visible("#pass")
     t.check("#addRecovery")
@@ -54,6 +54,11 @@ with sync_playwright() as p:
     t.fill("#repeat", PASSPHRASE)
     assert t.eval_on_selector("#modal", "e=>e.scrollWidth<=e.clientWidth")
     submit()
+    t.wait_for_selector('#setupStorage[aria-pressed="true"]')
+    assert "Passkey with recovery" in t.inner_text("#setupStorage")
+    t.click("#setupNext")
+    assert "Passkey or recovery passphrase" in t.inner_text("#setup dl")
+    t.click("#setupNext")
     wait_saved(t)
     assert "Private Device User" not in raw() and PASSPHRASE not in raw()
     t.reload()
