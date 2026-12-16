@@ -38,6 +38,80 @@ Older encrypted single résumés open as a working copy and a separate base prof
 
 Folio uses Web Crypto and Web Locks on HTTPS or localhost. Each save uses AES-256-GCM with a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are written to localStorage. Encryption protects locked copies. A compromised browser, extension or computer can capture your passphrase and unlocked data. Anyone with access to this browser profile can erase site data. Clearing site data or losing the passphrase can cause permanent loss. There is no cloud backup or recovery service.
 
+## Planned storage and privacy options
+
+These options are proposed. Today, saving a workspace requires a passphrase as described in [Private local storage](#private-local-storage).
+
+| Capability | Session only (default) | Save on this device | Save and protect |
+|---|---|---|---|
+| Persistent résumés | No | Yes | Yes |
+| Application tracking | Temporary | Optional | Optional |
+| Job analysis history | Temporary | Optional | Optional |
+| Encryption at rest | Nothing saved | No | Yes |
+| Device authentication | No | No | Yes, where supported |
+| Mandatory passphrase | No | No | Only for passphrase-based protection |
+| Automatic workspace loading | No | Yes | After verification |
+| AI API key persistence | Never | Never | Never |
+
+**Save on this device** requires explicit consent. Anyone with access to your browser profile could read the saved data. Choose **Session only** on a shared computer. Both persistent modes keep data in this browser on this site. Clearing site data deletes the saved workspace.
+
+### Proposed architecture
+
+The storage adapter routes workspace data according to your choice. AI credentials stay in memory in every mode.
+
+```mermaid
+flowchart TD
+    App[Folio] --> Adapter[Workspace storage adapter]
+    App --> Keys[AI credentials in memory only]
+    Adapter --> Mode{Storage mode}
+    Mode -->|Session only| Memory[Temporary workspace in memory]
+    Mode -->|Save on this device| Plain[Unencrypted workspace]
+    Mode -->|Save and protect| Crypto[Web Crypto encryption]
+    Plain --> Store[(localStorage)]
+    Crypto --> Store
+```
+
+### Encryption architecture
+
+A random key encrypts the workspace. Device verification lets Folio protect that key using the WebAuthn pseudorandom function (PRF) extension. Your device handles biometrics or a PIN. Folio never receives your biometric data.
+
+```mermaid
+flowchart TD
+    Device[Device verification] --> PRF[WebAuthn PRF]
+    PRF --> HKDF[Derive wrapping key with HKDF]
+    HKDF --> Wrap[Wrap workspace key]
+    Key[Random 256-bit workspace key] --> Wrap
+    Key --> Encrypt[Encrypt workspace with AES-GCM and a fresh IV]
+    Pass[Optional recovery passphrase] --> KDF[PBKDF2 with a random salt]
+    KDF --> Recovery[Wrap a second copy of the workspace key]
+    Key --> Recovery
+    Wrap --> Store[(localStorage)]
+    Encrypt --> Store
+    Recovery --> Store
+```
+
+If your browser or authenticator lacks PRF support, you can choose passphrase protection instead. With device protection, a recovery passphrase is optional. Without one, losing access to your credential can lock you out permanently. Recovery requires the encrypted data to remain in your browser.
+
+### Returning user flow
+
+If unlocking fails or you cancel, your saved workspace stays locked. You can still start a temporary session without overwriting it.
+
+```mermaid
+flowchart TD
+    Open[Open Folio] --> Saved{Saved workspace?}
+    Saved -->|No| Start[Onboarding]
+    Saved -->|Yes| Protected{Encrypted?}
+    Protected -->|No| Workspace[Open saved workspace]
+    Protected -->|Yes| Locked[Locked workspace]
+    Locked -->|Device credential| Verify[Verify with device]
+    Locked -->|If configured| Pass[Enter passphrase]
+    Locked -->|Continue temporarily| Temp[Separate session in memory]
+    Verify --> Unlock{Decryption successful?}
+    Pass --> Unlock
+    Unlock -->|Yes| Workspace
+    Unlock -->|No or cancelled| Locked
+```
+
 ## Templates and themes
 
 Open **Templates** in the editor to browse Folio and 14 layouts adapted from the MIT samples. Filter by career stage or choose **All stages**. Select a card to see a fictional example, then switch to **My résumé** to check your own content. Choose **Use template** to save the layout and theme. Classic, Modern and Compact remain available in the preview toolbar. Older résumés start in Folio.
