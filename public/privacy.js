@@ -1,8 +1,8 @@
 import { enrollDevice, supportsDevice } from "./device.js";
-import { workspaceStorage } from "./storage.js";
+import { workspaceStorage, lockIntervals, defaultInterval } from "./storage.js";
 import { derive } from "./vault.js";
 
-const idle = 15 * 60 * 1000;
+const lockSignal = "folio-lock-workspace";
 const $ = (s) => document.querySelector(s);
 const newPassword = `
 <label>New passphrase<input id="pass" type="password" autocomplete="new-password" minlength="12" required placeholder="At least 12 characters"></label>
@@ -82,6 +82,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     credentials,
     plain = false,
     jobs = false,
+    idleMinutes = defaultInterval,
     timer,
     deadline,
     dirty = false,
@@ -91,6 +92,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     revision = 0;
   function status(label) {
     indicator.textContent = label;
+    $("#lockWorkspace").hidden = !credentials;
     $("#jobPrivacy").textContent = jobs
       ? plain
         ? "Saved without encryption"
@@ -104,9 +106,39 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       toast("Local storage unavailable. Changes stay in this tab.");
     return { save() {}, stored: () => false };
   }
+  // Broadcast only an instruction. Other tabs keep their own encryption keys.
+  const channel =
+    typeof BroadcastChannel === "function"
+      ? new BroadcastChannel(lockSignal)
+      : null;
+  let lockRevision = 0;
+  function remoteLock() {
+    lockRevision++;
+    if (credentials) lock();
+  }
+  if (channel) channel.onmessage = remoteLock;
+  function lockAll() {
+    if (!credentials || locking) return;
+    if (
+      failed &&
+      !confirm("Your last save failed. Discard unsaved changes and lock?")
+    )
+      return;
+    try {
+      if (channel) channel.postMessage("lock");
+      else {
+        localStorage.setItem(lockSignal, "lock");
+        localStorage.removeItem(lockSignal);
+      }
+    } finally {
+      lock();
+    }
+  }
+  $("#lockWorkspace").onclick = lockAll;
   function lock() {
     if (locking || (!credentials && !plain)) return;
     locking = true;
+    clearTimeout(timer);
     document.body.hidden = true;
     document.title = "Folio";
     disconnect();
@@ -118,6 +150,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   function activity() {
     if (!credentials || locking) return;
     if (deadline && Date.now() >= deadline) return lock();
+    const idle = idleMinutes * 60000;
     deadline = Date.now() + idle;
     clearTimeout(timer);
     timer = setTimeout(lock, idle);
@@ -142,10 +175,16 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   });
   // A deletion or key rotation in another tab also ends this unlocked session.
   window.addEventListener("storage", (event) => {
+    if (event.key === lockSignal && event.newValue === "lock") remoteLock();
     if ((credentials || plain) && store.keyChanged(event, credentials)) lock();
   });
-  function commit(key, jobs) {
-    return store.save(read(), { mode: "protected", key, jobs });
+  function commit(key, jobs, minutes = idleMinutes) {
+    return store.save(read(), {
+      mode: "protected",
+      key,
+      jobs,
+      idleMinutes: minutes,
+    });
   }
   function saved() {
     failed = false;
@@ -251,13 +290,16 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       <fieldset class="storageModes" aria-label="Storage mode">
         <label class="choice"><input type="radio" name="mode" id="sessionOnly" value="session"><span>Session only<small>Clear on reload or close.</small></span></label>
         <label class="choice"><input type="radio" name="mode" id="savePlain" value="plain"><span>Save on this device<small>Reopen automatically, without encryption.</small></span></label>
-        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>${credentials ? method : "Encrypt your data"}. Lock on reload or after 15 minutes idle.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>${credentials ? method : "Encrypt your data"}. Lock on reload or inactivity.</small></span></label>
       </fieldset>
       <div id="plainWarning">
         <p>Anyone using this browser profile can read your data. Avoid shared devices.</p>
         ${plain ? "" : '<label class="choice"><input type="checkbox" required id="acceptRisk">I accept the risk of saving without encryption.</label>'}
       </div>
       <div id="historyChoice">${historyChoice}</div>
+      <label id="idleField">Lock after inactivity
+        <select id="idleMinutes">${lockIntervals.map((n) => `<option value="${n}">${n} minutes</option>`).join("")}</select>
+      </label>
       <div id="protectFields">${credentials ? verification(store.protection()) : protectionChoices}</div>
       <div class="actions"><button id="enable" class="primary">Save preferences</button>
       ${credentials ? '<button type="button" class="outline" id="lock">Lock now</button>' : ""}</div>
@@ -296,7 +338,9 @@ export function privacy({ open, read, replace, toast, disconnect }) {
             });
           } else {
             const key = credentials ?? (await newProtection());
-            await commit(key, include);
+            const minutes = Number($("#idleMinutes").value);
+            await commit(key, include, minutes);
+            idleMinutes = minutes;
             credentials = key;
           }
         }
@@ -314,11 +358,13 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     );
     const modes = $("#privacy").elements.mode;
     modes.value = current;
+    $("#idleMinutes").value = idleMinutes;
     $("#saveJobs").checked = jobs;
     const updateProtection = bindProtection();
     function update() {
       show("#plainWarning", modes.value === "plain");
       show("#historyChoice", modes.value !== "session");
+      $("#idleField").hidden = modes.value !== "protected";
       show(
         "#protectFields",
         credentials ? modes.value !== "protected" : modes.value === "protected",
@@ -333,14 +379,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     $(".storageModes").onchange = update;
     update();
     if (credentials) {
-      $("#lock").onclick = async () => {
-        await pending;
-        if (
-          !failed ||
-          confirm("Your last save failed. Discard unsaved changes and lock?")
-        )
-          lock();
-      };
+      $("#lock").onclick = lockAll;
       $("#changePass").onclick = () => {
         panel(
           "Change protection",
@@ -363,12 +402,31 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     if (credentials || plain || store.mode() === "session")
       return preferences();
     if (store.mode() === "protected") {
+      const protection = store.protection();
       panel(
-        "Unlock résumé library",
-        `<p>Close to work in a temporary session. Unlocking replaces temporary edits.</p>${verification(store.protection())}
-      <div class="actions"><button id="unlock" class="primary">Unlock</button>${erase}</div>`,
+        "Welcome back",
+        `<div id="unlockScreen">
+          <p class="unlockIntro">Unlock your saved résumés and applications.</p>
+          ${verification(protection)}
+          <button id="unlock" class="primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#lock-keyhole"/></svg>Unlock workspace</button>
+          <button type="button" id="temporary">Continue in a temporary session</button>
+          <p class="temporaryNote">Temporary edits stay in this tab and won’t change your saved workspace.</p>
+          <details><summary>Can’t unlock your workspace?<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#chevron-down"/></svg></summary>
+            <p>${protection.device && protection.recovery ? "Try your recovery passphrase." : "Folio can’t recover your credentials."} Deleting local data permanently removes your saved workspace from this browser.</p>${erase}
+          </details>
+        </div>`,
         async () => {
-          const { key, library, jobs: include } = await verify();
+          const revision = lockRevision;
+          const {
+            key,
+            library,
+            jobs: include,
+            idleMinutes: minutes,
+          } = await verify();
+          if (revision !== lockRevision)
+            throw new Error(
+              "Workspace locked in another tab. Please unlock again.",
+            );
           if (
             dirty &&
             !confirm(
@@ -377,6 +435,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           )
             return;
           replace(library);
+          idleMinutes = minutes;
           credentials = key;
           jobs = include;
           activity();
@@ -384,6 +443,24 @@ export function privacy({ open, read, replace, toast, disconnect }) {
           modal.close();
         },
       );
+      const brand = $("header .brand").cloneNode(true);
+      $("#heading").before(brand);
+      $("#unlock").before($("#privacyError"));
+      $("#temporary").onclick = () => {
+        status("Temporary session");
+        modal.close();
+      };
+      const preventDismiss = (event) => event.preventDefault();
+      modal.addEventListener("cancel", preventDismiss);
+      modal.addEventListener(
+        "close",
+        () => {
+          brand.remove();
+          modal.removeEventListener("cancel", preventDismiss);
+        },
+        { once: true },
+      );
+      (protection.device ? $("#unlock") : $("#currentPass")).focus();
     } else {
       panel(
         "Saved workspace unavailable",

@@ -1305,3 +1305,76 @@ dialog:has(#draft) {
   cursor: default;
   background: var(--soft);
 }
+
+/* The locked workspace shares the accessible dialog and its focus trap. */
+body:has(#modal[open] #unlockScreen) > :not(#modal) {
+  visibility: hidden;
+}
+#modal:has(#unlockScreen)::backdrop {
+  background: #f5f7fa;
+}
+#modal:has(#unlockScreen) {
+  width: min(430px, 92vw);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 32px #15213509;
+  max-height: 94dvh;
+}
+#modal:has(#unlockScreen) > .row {
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 0;
+}
+#modal:has(#unlockScreen) .brand {
+  border: none;
+  padding: 0;
+  font-size: 24px;
+}
+#modal:has(#unlockScreen) .brand svg {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+#modal:has(#unlockScreen) #close {
+  display: none;
+}
+#modal:has(#unlockScreen) h2 {
+  font-size: 26px;
+  letter-spacing: -0.8px;
+}
+#unlockScreen > p {
+  text-align: center;
+}
+#unlockScreen .unlockIntro {
+  margin: 4px 0 24px;
+  font-size: 14px;
+}
+#unlockScreen > button {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}
+#temporary {
+  margin-top: 12px;
+}
+#unlockScreen .temporaryNote {
+  margin: 0 0 20px;
+  font-size: 12px;
+}
+#unlockScreen details {
+  border-bottom: none;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#unlockScreen summary {
+  min-height: 36px;
+  letter-spacing: normal;
+  gap: 6px;
+  justify-content: center;
+  font-size: 13px;
+  color: #55616f;
+  padding: 4px;
+}
+#unlockScreen details p {
+  margin-bottom: 4px;
+}
