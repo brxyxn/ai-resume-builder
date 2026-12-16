@@ -44,7 +44,6 @@ export function saveLibrary({ documents, active }, jobs) {
 }
 
 export function restoreLibrary(data) {
-  if (!Object.hasOwn(data, "version")) return newLibrary(restore(data));
   const { documents, active, jobs } = data;
   if (
     data.version !== 2 ||

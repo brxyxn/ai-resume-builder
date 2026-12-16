@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { example } from "../public/resume.js";
-import { snapshot } from "../public/vault.js";
 import {
   newLibrary,
   tailor,
@@ -24,8 +23,8 @@ function fixture() {
   };
 }
 
-test("Existing saves become a job-free profile and a working copy with its review", () => {
-  const library = restoreLibrary(snapshot(fixture(), true));
+test("Saved libraries retain a job-free profile and a working copy with its review", () => {
+  const library = restoreLibrary(saveLibrary(newLibrary(fixture()), true));
   const [base, working] = library.documents;
   assert.equal(library.active, 1);
   assert.equal(base.posting, "");
@@ -33,14 +32,17 @@ test("Existing saves become a job-free profile and a working copy with its revie
   assert.equal(working.review.plain, "Private review");
   tailor(library, 1, "New role");
   const copy = library.documents[2];
-  assert.deepEqual(copy, { ...base, name: "New role" });
+  assert.deepEqual(
+    { ...copy, review: copy.review },
+    { ...base, name: "New role" },
+  );
   copy.sections.research.body = "Edited";
   copy.experience[0].description = "Changed";
   copy.original.full = "Changed";
   copy.orders.post1.reverse();
   assert.deepEqual(
     base,
-    restoreLibrary(snapshot(fixture(), true)).documents[0],
+    restoreLibrary(saveLibrary(newLibrary(fixture()), true)).documents[0],
   );
   assert.equal(working.sections.research.body, "Analysis");
 });
