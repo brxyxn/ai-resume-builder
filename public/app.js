@@ -504,7 +504,7 @@ preferences.addEventListener(
   true,
 );
 $("#settings").onclick = () => settings();
-function settings(after) {
+function settings(after, restoreModels = false) {
   open(
     "AI settings",
     `<p>Connect your own provider. Requests go directly from this tab to the chosen provider and may incur usage charges. Keys stay in memory until you disconnect or reload.</p>
@@ -564,13 +564,14 @@ function settings(after) {
     $("#command").textContent = command;
   };
   platform.onchange();
-  let check;
+  let check, models;
   function resetCheck() {
     check?.abort();
     check = null;
     load.disabled = provider.value !== "Local" && !$("#secret").value.trim();
     $("#available").hidden = true;
-    picker.setModels([]);
+    models = [];
+    picker.setModels(models);
     status.textContent = load.disabled
       ? "Enter your API key to load models."
       : "Loading models sends no résumé data.";
@@ -601,7 +602,8 @@ function settings(after) {
       }
       $("#available").hidden = false;
       $("#ollamaSetup").open = false;
-      picker.setModels(ids);
+      models = ids;
+      picker.setModels(models);
     } catch (error) {
       if (check !== controller || !tools.isConnected) return;
       status.textContent = error.message;
@@ -626,6 +628,11 @@ function settings(after) {
   }
   provider.onchange = fill;
   fill();
+  if (restoreModels && config) {
+    models = config.models;
+    $("#available").hidden = false;
+    picker.setModels(models, config.model);
+  }
   $("#disconnect").hidden = !config;
   $("#disconnect").onclick = () => {
     config = null;
@@ -642,7 +649,7 @@ function settings(after) {
         provider.value === "Local"
           ? localURL($("#url").value)
           : defaults[provider.value].endpoint;
-      config = { provider: provider.value, key, model, endpoint };
+      config = { provider: provider.value, key, model, endpoint, models };
       if (after) after();
       else {
         modal.close();
@@ -1102,32 +1109,25 @@ function showDraft(state) {
   $("#assist").onclick = () => assist(state);
 }
 
-function assist(state, acceptProfile) {
-  const configure = () => settings(() => assist(state, acceptProfile));
+function assist(state, acceptProfile, completed = []) {
+  const configure = () =>
+    settings(() => assist(state, acceptProfile, completed), !!acceptProfile);
   if (!config) return configure();
   const parts = resumeParts(state.text);
-  const completed = [];
+  const resume = completed.length > 0;
   open(
     "Extract with AI",
     `
-    <p>Send the full text below, including contact details, to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. ${acceptProfile ? "Review the extracted profile before finishing setup." : "A successful extraction replaces your review fields. Your current résumé stays unchanged."}</p>
-    <button id="changeProvider">Change AI settings</button>
-    <pre>${escape(state.text)}</pre>
+    <p>Send ${resume ? "the remaining parts below, which may include contact details," : "the full text below, including contact details,"} to ${escape(config.provider)} · ${escape(config.model)}? This may incur charges. ${acceptProfile ? "Review the extracted profile before finishing setup." : "A successful extraction replaces your review fields. Your current résumé stays unchanged."}</p>
+    <pre>${escape(resume ? parts.slice(completed.length).join("\n") : state.text)}</pre>
     <p id="message" role="status"></p>
-    ${parts.length > 1 ? `<p id="splitNote">For smaller models, send ${parts.length} shorter requests in sequence. This may cost more. Check entries that span parts.</p>` : ""}
+    ${parts.length > 1 ? `<p id="splitNote">${resume ? `${completed.length} of ${parts.length} parts complete. Continue with ${parts.length - completed.length} remaining.` : `For smaller models, send ${parts.length} shorter requests in sequence. This may cost more.`} Check entries that span parts.</p>` : ""}
     <div class="actions"><button id="sendImport" class="primary">Send and extract</button>
     <button class="outline" id="splitImport" ${parts.length > 1 ? "" : "hidden"}>Send in ${parts.length} parts</button>
     <button id="partialImport" hidden>Review partial results</button>
-    <button id="back">Back to review</button></div>`,
+    <button id="back">${acceptProfile ? "Back to model selection" : "Back to review"}</button>
+    <button id="importOptions" hidden>Back to options</button></div>`,
   );
-  $("#changeProvider").hidden = !acceptProfile;
-  $("#changeProvider").onclick = configure;
-  $("#back").textContent = acceptProfile ? "Back to options" : "Back to review";
-  $("#back").onclick = () => {
-    request?.abort();
-    if (acceptProfile) return modal.close();
-    showDraft(state);
-  };
   function reviewResult(result, partial = false) {
     if (acceptProfile) {
       modal.close();
@@ -1145,12 +1145,26 @@ function assist(state, acceptProfile) {
   const message = $("#message");
   const back = $("#back");
   const backLabel = back.textContent;
+  const options = $("#importOptions");
+  options.hidden = !acceptProfile;
+  options.onclick = () => modal.close();
+  back.onclick = () => {
+    const running = send.disabled;
+    request?.abort();
+    if (acceptProfile) return running ? modal.close() : configure();
+    showDraft(state);
+  };
+  if (resume) {
+    send.hidden = true;
+    split.textContent = `Continue from part ${completed.length + 1}`;
+    partial.hidden = false;
+  }
   send.onclick = () => run([state.text]);
   split.onclick = () => run(parts);
   partial.onclick = () => reviewResult(combineParts(completed), true);
 
   async function run(inputs) {
-    send.disabled = split.disabled = $("#changeProvider").disabled = true;
+    send.disabled = split.disabled = options.disabled = true;
     partial.hidden = true;
     back.textContent = "Cancel";
     const multiple = inputs.length > 1;
@@ -1191,7 +1205,7 @@ function assist(state, acceptProfile) {
         message.textContent = multiple
           ? `Part ${index + 1} of ${inputs.length} failed. ${reason} ${index} completed. Retry resumes here.`
           : reason;
-        send.disabled = split.disabled = $("#changeProvider").disabled = false;
+        send.disabled = split.disabled = options.disabled = false;
         if (multiple) {
           send.hidden = index > 0;
           split.textContent = `Retry from part ${index + 1}`;

@@ -105,7 +105,7 @@ with sync_playwright() as p:
         req = route.request
         if req.method == "GET":
             assert req.post_data is None and req.url.endswith("/models")
-            return route.fulfill(json={"data": [{"id": "chat-mini"}]})
+            return route.fulfill(json={"data": [{"id": "chat-mini"}, {"id": "chat-plus"}]})
         calls.append(json.loads(req.post_data_json["messages"][-1]["content"]))
         if len(calls) <= 2:
             pending.append(route)
@@ -133,6 +133,15 @@ with sync_playwright() as p:
     t.click("#connect")
     assert source == t.inner_text("#modal pre")
     assert "OpenAI · chat-mini" in t.inner_text("#modal")
+    assert t.inner_text("#back") == "Back to model selection"
+    t.click("#back")
+    assert t.input_value("#model") == "chat-mini"
+    assert t.input_value("#secret") == "test-key"
+    t.fill("#model", "plus")
+    t.press("#model", "Enter")
+    t.click("#connect")
+    assert "OpenAI · chat-plus" in t.inner_text("#modal")
+    assert source == t.inner_text("#modal pre")
     assert not calls
     with t.expect_request("**/chat/completions"):
         t.click("#sendImport")
@@ -147,6 +156,11 @@ with sync_playwright() as p:
     t.click("#sendImport")
     t.wait_for_selector("#message:text('Invalid model response')")
     t.click("#back")
+    assert t.input_value("#model") == "chat-plus"
+    t.click("#model-option-0")
+    t.click("#connect")
+    assert "OpenAI · chat-mini" in t.inner_text("#modal")
+    t.click("#importOptions")
     t.click("#buildLocal")
     assert "Local extraction" in t.inner_text("#setup")
     t.once("dialog", lambda dialog: dialog.accept())
@@ -197,7 +211,7 @@ with sync_playwright() as p:
     def local(route):
         req = route.request
         if req.method == "GET":
-            return route.fulfill(json={"data": [{"id": "qwen3:8b"}]})
+            return route.fulfill(json={"data": [{"id": "qwen3:8b"}, {"id": "qwen3:14b"}]})
         fragment = json.loads(req.post_data_json["messages"][-1]["content"])["text"]
         requests.append(fragment)
         answer = {"full": "Pat Jones", "sections": {"research": "Studied networks"}}
@@ -227,6 +241,13 @@ with sync_playwright() as p:
             assert "Partial AI extraction" in t.inner_text("#setup")
             assert not t.locator("#section-research").count()
         else:
+            t.click("#back")
+            assert t.input_value("#provider") == "Local"
+            t.click("#model-option-1")
+            t.click("#connect")
+            assert "Continue from part 2" in t.inner_text("#splitImport")
+            assert t.inner_text("#modal pre") == rest.strip()
+            assert len(requests) == 3
             t.click("#splitImport")
             t.wait_for_selector("#career")
             assert requests == [(intro + rest).strip(), intro.strip(), rest.strip(), rest.strip()]

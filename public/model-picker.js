@@ -87,14 +87,15 @@ export function modelPicker(input, list, status, connect) {
     }
   };
   return {
-    setModels(models) {
+    setModels(models, current = "") {
       ids = models;
-      selected = input.value = "";
-      connect.disabled = true;
+      selected = input.value = ids.includes(current) ? current : "";
+      connect.disabled = !selected;
       close();
       list.replaceChildren();
       if (ids.length) {
         input.focus();
+        if (selected) input.select();
         show();
         list.scrollIntoView({ block: "nearest" });
       }
