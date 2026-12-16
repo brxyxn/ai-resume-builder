@@ -1,3 +1,4 @@
+import { workspaceTour } from "./tour.js";
 import { newLibrary } from "./library.js";
 import { libraryUI } from "./library-ui.js";
 import { onboarding } from "./onboarding.js";
@@ -80,6 +81,7 @@ function save() {
 }
 $("#template").onchange = (e) => {
   r.template = e.target.value;
+  tour.action();
   save();
 };
 $("#pdf").onclick = async () => {
@@ -103,7 +105,7 @@ $("#mobile").innerHTML = icon("eye") + "Preview";
 document.addEventListener("keydown", (e) => {
   if (
     e.key === "Escape" &&
-    !modal.open &&
+    !document.querySelector("dialog[open]") &&
     document.body.classList.contains("expanded")
   )
     togglePreview();
@@ -315,8 +317,13 @@ $("#edit").onclick = (e) => {
     $("#sections").focus();
     return;
   }
-  if (rewrite) return review(rewrite);
+  if (rewrite) {
+    review(rewrite);
+    if (modal.open) tour.action();
+    return;
+  }
   if (add) {
+    tour.action();
     r[add].push(
       Object.fromEntries(Object.keys(groups[add][2]).map((k) => [k, ""])),
     );
@@ -335,8 +342,7 @@ $("#edit").onclick = (e) => {
     }
   }
 };
-function tab(name) {
-  if (name === "job" && library?.active === 0) return collection.create();
+function displayTab(name) {
   for (const btn of all("[data-tab]")) {
     const active = btn.dataset.tab === name;
     btn.setAttribute("aria-pressed", active);
@@ -344,6 +350,12 @@ function tab(name) {
   }
   $("#content").scrollTop = 0;
   $("#overview").hidden = name !== "edit";
+}
+function tab(name) {
+  if (name === "job" && library?.active === 0) return collection.create();
+  const changed = $("#" + name).hidden;
+  displayTab(name);
+  if (changed && name !== "edit") tour.action();
   if (name === "ats") audit();
   if (name === "job") showReview();
 }
@@ -367,6 +379,7 @@ function updateLayout(key) {
 }
 $("#templates").onclick = () =>
   gallery(r, open, () => {
+    tour.action();
     const first = templateFields(r)[0];
     render(first ? [first] : ["personal", "summary"]);
     save();
@@ -850,14 +863,19 @@ const { save: persist, stored } = privacy({
     request?.abort();
   },
 });
+const tour = workspaceTour({ open, displayTab, togglePreview, toast });
 const setup = onboarding({
   stored,
   read: () => r,
   load(resume) {
+    tour.leaveWorkspace();
     library = null;
     loadResume(resume);
   },
-  start: (resume) => openLibrary(newLibrary(resume)),
+  start(resume) {
+    openLibrary(newLibrary(resume));
+    tour.enterWorkspace();
+  },
   open,
   updateLayout,
   icon,

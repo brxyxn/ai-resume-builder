@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="layouts.css" />
     <link rel="stylesheet" href="onboarding.css" />
+    <link rel="stylesheet" href="tour.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body class="settingUp">
@@ -46,6 +47,7 @@
           <i data-i="lock-keyhole"></i>Storage and privacy
         </button>
       </div>
+      <button id="help" aria-haspopup="dialog">Help</button>
       <button id="pdf" class="primary">
         <i data-i="download"></i>Export PDF
       </button>
@@ -68,7 +70,9 @@
               <button id="library"><i data-i="files"></i>My résumés</button>
               <button id="tailor"><i data-i="plus"></i>Tailor for a job</button>
             </div>
-            <p id="baseNote" hidden>Editing your base profile. Changes apply to future copies only.</p>
+            <p id="baseNote" hidden>
+              Editing your base profile. Changes apply to future copies only.
+            </p>
             <button class="outline" id="import">
               <i data-i="file-plus-2"></i>Import résumé
               <small>PDF or DOCX</small>
@@ -133,6 +137,26 @@
         <div id="viewport"><div id="pages"></div></div>
       </section>
     </main>
+    <aside id="tourInvite" aria-label="Workspace tour" hidden>
+      <div role="status">
+        <strong>Want a quick tour?</strong>
+        <span
+          >Learn how to tailor your résumé, review a job and check ATS
+          readiness.</span
+        >
+      </div>
+      <div class="actions">
+        <button class="primary" id="tourStart">Show me around</button>
+        <button id="tourLater">Maybe later</button>
+        <button
+          id="tourDismiss"
+          aria-label="Dismiss tour invitation"
+          title="Dismiss"
+        >
+          <i data-i="x"></i>
+        </button>
+      </div>
+    </aside>
     <button id="mobile" class="primary"></button>
     <dialog id="modal" aria-labelledby="heading">
       <div class="row">
@@ -140,6 +164,21 @@
         <button id="close" aria-label="Close"><i data-i="x"></i></button>
       </div>
       <div id="body"></div>
+    </dialog>
+    <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourCopy">
+      <div id="spotlight" aria-hidden="true"></div>
+      <div id="tourCard">
+        <div aria-live="polite" aria-atomic="true">
+          <strong id="tourProgress"></strong>
+          <h2 id="tourTitle"></h2>
+          <p id="tourCopy"></p>
+        </div>
+        <div class="actions">
+          <button id="tourSkip">Skip tour</button>
+          <button id="tourBack">Back</button>
+          <button id="tourNext" class="primary" autofocus>Next</button>
+        </div>
+      </div>
     </dialog>
     <div id="toast" role="status" hidden></div>
   </body>

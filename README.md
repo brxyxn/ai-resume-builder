@@ -13,6 +13,12 @@ With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vend
 - Add achievements one per line. Choose Classic, Modern or Compact. Export PDF opens the browser print dialog. Choose Save as PDF, A4, 100% scale and turn off browser headers and footers. Check page breaks before sending.
 - ATS readiness is the percentage of seven content checks passed, rounded to a whole number. The original file layout is excluded. This score cannot predict hiring decisions. Include only skills and results you can substantiate.
 
+## Workspace tour
+
+Choose **Help → Take the workspace tour** to explore the six stops at any time. In the demo and after onboarding, Folio offers the tour once after two actions such as finishing a field edit, adding a position, applying a template or opening Job match. The invitation waits for dialogs to close. Choose **Maybe later** or dismiss it to continue independently.
+
+Use **Back**, **Next**, **Skip tour** or Escape. The tour restores your previous tab and makes no AI requests. The action count and invitation state live only in memory and reset on reload. Unlocking an existing library leaves the tour available through Help.
+
 ## My résumés
 
 Onboarding creates a reusable base profile and opens a separate working résumé. Open **My résumés** or click the document title to switch, rename, duplicate, view plain text or delete a working copy. Open **Base profile** to edit information for future applications. **Update base from this résumé** replaces the profile after confirmation and leaves existing copies alone.
