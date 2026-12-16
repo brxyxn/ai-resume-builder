@@ -1,3 +1,4 @@
+import { unlockDevice } from "./device.js";
 import { saveLibrary, restoreLibrary } from "./library.js";
 import { vaultKey, derive, seal, decrypt } from "./vault.js";
 
@@ -55,7 +56,11 @@ export function workspaceStorage(
   async function unlock(password) {
     if (mode() !== "protected") throw new Error("Invalid encrypted workspace.");
     const source = raw;
-    const key = await derive(password, JSON.parse(source).salt);
+    const record = JSON.parse(source);
+    if (!record.device && !password) throw new Error("Enter your passphrase.");
+    const key = record.device
+      ? await unlockDevice(record, password)
+      : await derive(password, record.salt);
     const data = await decrypt(key, source);
     assertCurrent();
     if (source !== raw) throw new Error("Workspace changed during unlock.");
@@ -84,8 +89,6 @@ export function workspaceStorage(
       await replace(await seal(key, data), expected);
     } else if (target === "plain" && consent === true) {
       if (current === "protected") {
-        if (!password)
-          throw new Error("Verify your passphrase to remove encryption.");
         await unlock(password);
       }
       await replace(
@@ -99,6 +102,10 @@ export function workspaceStorage(
 
   return {
     mode,
+    protection() {
+      const device = mode() === "protected" && JSON.parse(raw).device;
+      return { device: Boolean(device), recovery: Boolean(device?.recovery) };
+    },
     unlock,
     loadPlain,
     save,

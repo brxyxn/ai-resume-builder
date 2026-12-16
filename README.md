@@ -38,18 +38,24 @@ Open **Preferences → Storage and privacy** during setup or in the workspace. B
 | Application tracking | Temporary | Optional | Optional |
 | Job analysis history | Temporary | Optional | Optional |
 | Encryption at rest | Nothing saved | No | Yes |
-| Device authentication | No | No | Planned |
-| Mandatory passphrase | No | No | Yes |
+| Device authentication | No | No | Optional, where supported |
+| Mandatory passphrase | No | No | Only for passphrase protection |
 | Automatic workspace loading | No | Yes | After verification |
 | AI API key persistence | Never | Never | Never |
 
 **Save on this device** requires explicit consent. Anyone with access to your browser profile could read the saved data. Choose **Session only** on a shared computer. Both persistent modes keep data in this browser on this site. Clearing site data deletes the saved workspace.
 
-**Save and protect** currently requires a unique passphrase of at least 12 characters. Reloading or 15 minutes of inactivity locks the encrypted workspace and disconnects AI. Close the unlock dialog to work temporarily. Unlocking replaces temporary edits. Switching to unencrypted saving requires your current passphrase and explicit consent.
+**Save and protect** locks your workspace on reload or after 15 minutes of inactivity and disconnects AI. Choose an unlock method when enabling protection, or use **Change protection** in an unlocked workspace.
+
+- **Passphrase** uses a unique passphrase of at least 12 characters.
+- **Device verification** uses a compatible passkey. Your device may offer Touch ID, Face ID, Windows Hello or a PIN. Create the passkey and then verify it. Both the browser and the passkey provider must support WebAuthn PRF. If setup fails, your previous saved copy stays unchanged. You can still choose passphrase protection.
+- **Add a recovery passphrase** gives you a second way to unlock a device-protected workspace. If you lose the passkey, choose **Use recovery passphrase instead** at unlock. Then choose **Change protection** to set up a replacement. Without recovery, losing access to the passkey can permanently lock you out.
+
+Close the unlock dialog to work temporarily. Unlocking replaces temporary edits. Switching to unencrypted saving requires verification and explicit consent. Your passkey provider may sync passkeys across devices. The workspace stays in this browser. Deleting local data does not remove a passkey from your password manager.
 
 Wait for **Saved locally** (unencrypted), **Résumé saved** or **Saved securely** (encrypted) before leaving. If saving fails, copy your edits before leaving or locking. Switching to **Session only** deletes the saved copy after confirmation and keeps your work in this tab. **Delete local data** also discards this tab’s edits.
 
-Saving requires Web Locks on HTTPS or localhost. Protected saves use Web Crypto with AES-256-GCM and a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Only salt, IV and ciphertext are stored for protected workspaces. A compromised browser, extension or computer can capture your passphrase and unlocked data. There is no cloud backup or passphrase recovery service.
+Saving requires Web Locks on HTTPS or localhost. Protected saves use Web Crypto with AES-256-GCM and a fresh random 96-bit IV. PBKDF2-SHA-256 derives a non-exportable key with 600,000 iterations and a random 128-bit salt. Passphrase-only records store the salt, IV and ciphertext. Device-protected records also store a credential ID and wrapped keys with their encryption parameters. A compromised browser, extension or computer can capture your passphrase and unlocked data. There is no cloud backup or passphrase recovery service.
 
 ### Storage architecture
 
@@ -67,7 +73,7 @@ flowchart TD
     Crypto --> Store
 ```
 
-### Encryption architecture (planned device protection)
+### Encryption architecture for device protection
 
 A random key encrypts the workspace. Device verification lets Folio protect that key using the WebAuthn pseudorandom function (PRF) extension. Your device handles biometrics or a PIN. Folio never receives your biometric data.
 
@@ -86,9 +92,9 @@ flowchart TD
     Recovery --> Store
 ```
 
-If your browser or authenticator lacks PRF support, you can choose passphrase protection instead. With device protection, a recovery passphrase is optional. Without one, losing access to your credential can lock you out permanently. Recovery requires the encrypted data to remain in your browser.
+Recovery requires the encrypted record to remain in your browser. An Amplify preview and the production site have separate browser storage and passkey scopes. Test with sample data on the preview hostname.
 
-### Returning user flow (planned device protection)
+### Returning user flow
 
 If unlocking fails or you cancel, your saved workspace stays locked. You can still start a temporary session without overwriting it.
 

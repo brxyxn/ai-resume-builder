@@ -1,3 +1,4 @@
+import { enrollDevice, supportsDevice } from "./device.js";
 import { workspaceStorage } from "./storage.js";
 import { derive } from "./vault.js";
 
@@ -12,6 +13,67 @@ const password =
 const historyChoice =
   '<label class="choice"><input id="saveJobs" type="checkbox">Include job descriptions, AI reviews and progress for all résumés</label>';
 const erase = '<button type="button" id="erase">Delete local data</button>';
+
+const protectionChoices = `
+  <fieldset class="storageModes" id="protectionChoices">
+    <legend>Unlock with</legend>
+    <label class="choice"><input type="radio" name="method" value="password" checked><span>Passphrase</span></label>
+    <label class="choice"><input type="radio" name="method" value="device" id="useDevice"><span>Device verification<small id="deviceHint">Use a compatible passkey with Touch ID, Face ID, Windows Hello or a PIN.</small></span></label>
+  </fieldset>
+  <div id="deviceOptions">
+    <p>Create a passkey, then verify it to finish setup. Losing access to the passkey without a recovery passphrase permanently locks you out.</p>
+    <label class="choice"><input type="checkbox" id="addRecovery">Add a recovery passphrase</label>
+  </div>
+  <div id="newSecret">${newPassword}</div>`;
+
+function verification({ device, recovery }) {
+  if (!device) return password;
+  return `<p>Verify with the passkey you created for this workspace.</p>
+    ${recovery ? '<label class="choice"><input type="checkbox" id="useRecovery">Use recovery passphrase instead</label><label hidden id="recoveryField">Recovery passphrase<input type="password" id="currentPass" disabled required autocomplete="current-password"></label>' : ""}`;
+}
+
+function show(selector, visible) {
+  const group = $(selector);
+  if (!group) return;
+  group.hidden = !visible;
+  for (const input of group.querySelectorAll("input")) {
+    input.disabled = !visible;
+    if (!visible && input.type === "password") input.value = "";
+  }
+}
+
+function bindProtection() {
+  const device = $("#useDevice");
+  if (!device) return;
+  const update = () => {
+    const active = !$("#protectFields").hidden;
+    show("#deviceOptions", active && device.checked);
+    show(
+      "#newSecret",
+      active && (!device.checked || $("#addRecovery").checked),
+    );
+    $("#newSecret label").firstChild.textContent = device.checked
+      ? "Recovery passphrase"
+      : "New passphrase";
+    device.disabled = !active || device.dataset.unsupported === "true";
+  };
+  $("#protectionChoices").onchange = $("#addRecovery").onchange = update;
+  update();
+  supportsDevice().then((supported) => {
+    if (supported || !device.isConnected) return;
+    device.dataset.unsupported = "true";
+    $("#deviceHint").textContent =
+      "Device encryption is unavailable here. Use a passphrase.";
+    $('#protectionChoices [value="password"]').checked = true;
+    update();
+  });
+  return update;
+}
+
+function newProtection() {
+  if (!$("#useDevice").checked) return derive($("#pass").value);
+  return enrollDevice($("#addRecovery").checked ? $("#pass").value : undefined);
+}
 
 export function privacy({ open, read, replace, toast, disconnect }) {
   const modal = $("#modal"),
@@ -113,7 +175,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     });
   }
   function verify() {
-    return store.unlock($("#currentPass").value);
+    return store.unlock($("#currentPass:enabled")?.value);
   }
   function panel(title, html, submit) {
     open(
@@ -121,6 +183,11 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       `<form id="privacy">${html}<p role="alert" id="privacyError"></p></form>`,
     );
     const form = $("#privacy");
+    if ($("#useRecovery"))
+      $("#useRecovery").onchange = () => {
+        show("#recoveryField", $("#useRecovery").checked);
+        if ($("#currentPass:enabled")) $("#currentPass").focus();
+      };
     form.onsubmit = async (e) => {
       e.preventDefault();
       const error = $("#privacyError");
@@ -146,6 +213,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
               : "Check your passphrase and saved data. Folio could not complete this action.";
       } finally {
         form.inert = false;
+        if (error.textContent) error.scrollIntoView({ block: "nearest" });
         $("#close").disabled = false;
         modal.oncancel = null;
       }
@@ -170,6 +238,11 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       };
   }
   function preferences() {
+    const method = credentials?.device
+      ? credentials.device.recovery
+        ? "Passkey with recovery passphrase"
+        : "Passkey without recovery"
+      : "Passphrase";
     const current = credentials ? "protected" : plain ? "plain" : "session";
     panel(
       "Storage and privacy",
@@ -178,17 +251,17 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       <fieldset class="storageModes" aria-label="Storage mode">
         <label class="choice"><input type="radio" name="mode" id="sessionOnly" value="session"><span>Session only<small>Clear on reload or close.</small></span></label>
         <label class="choice"><input type="radio" name="mode" id="savePlain" value="plain"><span>Save on this device<small>Reopen automatically, without encryption.</small></span></label>
-        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>Use a passphrase. Lock on reload or after 15 minutes idle.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>${credentials ? method : "Encrypt your data"}. Lock on reload or after 15 minutes idle.</small></span></label>
       </fieldset>
       <div id="plainWarning">
         <p>Anyone using this browser profile can read your data. Avoid shared devices.</p>
         ${plain ? "" : '<label class="choice"><input type="checkbox" required id="acceptRisk">I accept the risk of saving without encryption.</label>'}
       </div>
       <div id="historyChoice">${historyChoice}</div>
-      <div id="protectFields">${credentials ? password : newPassword}</div>
+      <div id="protectFields">${credentials ? verification(store.protection()) : protectionChoices}</div>
       <div class="actions"><button id="enable" class="primary">Save preferences</button>
       ${credentials ? '<button type="button" class="outline" id="lock">Lock now</button>' : ""}</div>
-      ${current === "session" ? "" : `<div class="actions">${credentials ? '<button type="button" id="changePass">Change passphrase</button>' : ""}${erase}</div>`}`,
+      ${current === "session" ? "" : `<div class="actions">${credentials ? '<button type="button" id="changePass">Change protection</button>' : ""}${erase}</div>`}`,
       async () => {
         const target = $("#privacy").elements.mode.value;
         const include = target !== "session" && $("#saveJobs").checked;
@@ -219,10 +292,10 @@ export function privacy({ open, read, replace, toast, disconnect }) {
               mode: target,
               jobs: include,
               consent: plain || $("#acceptRisk").checked,
-              password: $("#currentPass")?.value,
+              password: $("#currentPass:enabled")?.value,
             });
           } else {
-            const key = credentials ?? (await derive($("#pass").value));
+            const key = credentials ?? (await newProtection());
             await commit(key, include);
             credentials = key;
           }
@@ -242,14 +315,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     const modes = $("#privacy").elements.mode;
     modes.value = current;
     $("#saveJobs").checked = jobs;
-    function show(selector, visible) {
-      const group = $(selector);
-      group.hidden = !visible;
-      for (const input of group.querySelectorAll("input")) {
-        input.disabled = !visible;
-        if (!visible && input.type === "password") input.value = "";
-      }
-    }
+    const updateProtection = bindProtection();
     function update() {
       show("#plainWarning", modes.value === "plain");
       show("#historyChoice", modes.value !== "session");
@@ -257,6 +323,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         "#protectFields",
         credentials ? modes.value !== "protected" : modes.value === "protected",
       );
+      if (credentials)
+        show(
+          "#recoveryField",
+          modes.value !== "protected" && $("#useRecovery")?.checked,
+        );
+      updateProtection?.();
     }
     $(".storageModes").onchange = update;
     update();
@@ -269,21 +341,22 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         )
           lock();
       };
-      $("#changePass").onclick = () =>
+      $("#changePass").onclick = () => {
         panel(
-          "Change passphrase",
-          password +
-            newPassword +
-            '<button class="primary">Change passphrase</button>',
+          "Change protection",
+          verification(store.protection()) +
+            `<div id="protectFields">${protectionChoices}</div><button class="primary">Change protection</button>`,
           async () => {
             await verify();
-            const key = await derive($("#pass").value);
+            const key = await newProtection();
             await commit(key, jobs);
             credentials = key;
             saved();
             modal.close();
           },
         );
+        bindProtection();
+      };
     }
   }
   function settings() {
@@ -292,7 +365,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     if (store.mode() === "protected") {
       panel(
         "Unlock résumé library",
-        `<p>Enter your passphrase or close to work in a temporary session. Unlocking replaces temporary edits.</p>${password}
+        `<p>Close to work in a temporary session. Unlocking replaces temporary edits.</p>${verification(store.protection())}
       <div class="actions"><button id="unlock" class="primary">Unlock</button>${erase}</div>`,
         async () => {
           const { key, library, jobs: include } = await verify();
