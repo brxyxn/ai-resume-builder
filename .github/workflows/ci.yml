@@ -16,7 +16,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,16 +36,31 @@ jobs:
         run: |
           for file in public/*.js; do node --check "$file"; done
           node --test
+
       - name: Verify Amplify site contents
         run: |
           pnpm build
           diff -r public dist
           test -z "$(find dist -iname '*.pdf' -print -quit)"
-      - name: Exercise the app in Chrome
+          test -z "$(find dist \( -name '.env*' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' \) -print -quit)"
+
+      - name: Prepare browser tests
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"
           source "$RUNNER_TEMP/browser/bin/activate"
           python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps firefox webkit
+
+      - name: Verify packaged storage in Chrome, Firefox and WebKit
+        run: |
+          source "$RUNNER_TEMP/browser/bin/activate"
+          python test/storage_browsers.py chromium
+          python test/storage_browsers.py firefox
+          python test/storage_browsers.py webkit
+
+      - name: Exercise the app and virtual passkeys in Chrome
+        run: |
+          source "$RUNNER_TEMP/browser/bin/activate"
           python test/onboarding.py
           python test/library.py
           python test/tour.py

@@ -4,7 +4,15 @@ A static, local-first app using the Ghost design guidance in DESIGN.md. Document
 
 ## Run
 
-With Node.js 24, run `npm ci --ignore-scripts --omit=optional` and `npm run vendor` to prepare local import assets. Then run `python3 -m http.server 4173 --directory public`. Open http://localhost:4173. Use Node.js 24 to run `node --test`.
+Use Node.js 26.13.0 and pnpm 12.29.0 to match CI. Run these commands from the repository root, then open [localhost:4173](http://localhost:4173).
+
+```sh
+pnpm install --frozen-lockfile --no-optional
+pnpm run vendor
+python3 -m http.server 4173 --directory public
+```
+
+Use the same host, port and browser profile when returning to a saved workspace. A different origin has its own local storage.
 
 ## Write and review
 
@@ -169,31 +177,51 @@ The browser also needs permission for the Folio site to access Ollama. Allow loc
 
 Local refers to the server endpoint. Choose an on-device model in Ollama if you need offline inference. Third-party servers and cloud-backed models may forward requests.
 
-## AWS Amplify Gen 3
-
-Use the AWS CLI v2 with an authenticated AWS profile. Check the account and app name before deploying. The first preview deployment may create resources and incur charges.
-
-```sh
-aws sts get-caller-identity
-aws amplifygen3 app list
-aws amplifygen3 deploy --prebuilt public --env preview
-```
-
-Only public/ should be served. No credentials belong in that directory. The local fonts are Inter and Source Serif 4, and the interface icons are Lucide. Licenses are included under public/assets.
-
 ## GitHub Actions and Amplify
 
-[CI](.github/workflows/ci.yml) runs on pull requests, merge queues, pushes to main and manual runs. The **test** check validates JavaScript, runs unit tests, checks the static site package and exercises the app in Chrome. GitHub Actions has read-only access and needs no AWS credentials.
+[CI](.github/workflows/ci.yml) runs the **test** check for pull requests, merge queues, pushes to `main` and manual runs. The workflow has read-only repository access and needs no AWS credentials. It checks JavaScript syntax, runs unit tests, packages the site, compares `dist/` with `public/`, and rejects PDFs and common environment and private key filenames in the output.
 
-To run browser tests locally, install Chrome or Chromium and run `python -m pip install playwright==1.62.0` in a Python virtual environment, then run `python test/browser.py`, `python test/privacy.py` and `python test/templates.py`. The tests simulate AI responses without API keys.
+Amplify Gen 3 builds independently through the GitHub connection. [amplify.jsonc](amplify.jsonc) uses `pnpm install --frozen-lockfile --ignore-scripts --no-optional` and `pnpm run build`. [The build script](scripts/build.sh) prepares the local document readers and copies `public/` into a fresh `dist/`. Only publish `dist/`. Keep secrets out of all frontend files and build output. Font and icon licenses are under `public/assets/`.
 
-Amplify Gen 3 handles deployments independently. [amplify.jsonc](amplify.jsonc) runs `sh scripts/build.sh` from the repository root to copy only `public/` into a fresh `dist/` directory. Amplify installs locked dependencies using npm ci before packaging.
+### Storage regression tests
+
+Run the following in a clean checkout with Chrome or Chromium installed and a Python virtual environment activated. The build expects `dist/` to be absent so previous files cannot enter the package. On Linux, installing Playwright system dependencies may require administrator permissions.
+
+```sh
+pnpm install --frozen-lockfile --no-optional
+node --test
+pnpm build
+python -m pip install playwright==1.62.0
+python -m playwright install --with-deps firefox webkit
+python test/storage_browsers.py chromium
+python test/storage_browsers.py firefox
+python test/storage_browsers.py webkit
+python test/privacy.py
+python test/device.py
+```
+
+| Coverage | What the checks verify |
+|---|---|
+| [Packaged site](test/storage_browsers.py) in Chromium, Firefox and WebKit | Session reset, local consent, passphrase fallback when WebAuthn is unavailable, cross-tab locking, tamper rejection and temporary work without overwriting a damaged record |
+| [Privacy](test/privacy.py) in Chrome | Wrong passwords, timeout settings, opt-in job history, stale tabs, quota failures, switching modes and deletion |
+| [Virtual passkey](test/device.py) in Chrome | WebAuthn PRF enrollment and unlock, cancellation, recovery, failed enrollment, replacement and verification before removing protection |
+
+The packaged-site tests use a synthetic profile and intercept model discovery locally. They check both the unencrypted record and the decrypted workspace for the fake provider key and excluded job description. No real credentials are needed.
+
+### Real-device checks before release
+
+WebKit coverage alone cannot confirm Safari’s passkey behavior. Use a disposable profile and synthetic résumé on the HTTPS Amplify preview. Test with Touch ID or Face ID, Windows Hello, and Android device verification where available. Record the browser, OS, passkey provider and result for each device.
+
+1. Choose **Save and protect → Device verification** and add a test recovery passphrase. Confirm that creating and verifying the passkey succeeds. If PRF is unavailable, verify that a passphrase is offered and the existing record stays unchanged.
+2. Reload, cancel the verification prompt and confirm the workspace stays locked. Retry and unlock. Open and unlock a second tab, then use **Preferences → Lock workspace** and check both tabs.
+3. Choose **Use recovery passphrase instead**. Check that a wrong passphrase leaves the workspace locked and the correct one restores the test résumé. Verify that AI credentials must be entered again.
+4. Delete the preview workspace and remove the test passkey from the passkey manager. Preview and production use separate origins. Never clear production data as part of this test.
 
 ### Connect GitHub for preview deployments
 
 1. In GitHub, protect `main` by requiring pull requests and the **test** status check before merging. Amplify does not wait for GitHub Actions on a push.
-2. Connect the existing Amplify app in us-east-1 to `xyxdotdev/ai-resume-builder`. Grant the Amplify GitHub App access only to this repository.
-3. Before pushing again, clear production branch tracking and set preview to track `main` on push. By default, Amplify assigns the default branch to production. If using the Gen 3 CLI with an authorized administrator profile, run these commands from the repository root after connecting.
+2. Connect the existing Amplify app in us-east-1 to `brxyxn/ai-resume-builder`. Grant the Amplify GitHub App access only to this repository.
+3. Review the branch mappings in Amplify before changing them. The optional example below disconnects automatic production deployments and tracks `main` for preview only. Skip it if `main` should continue deploying to production.
 
 ```sh
 aws amplifygen3 env edit --env production --git-branch "" --region us-east-1
@@ -202,4 +230,4 @@ aws amplifygen3 env get --env production --region us-east-1
 aws amplifygen3 env get --env preview --region us-east-1
 ```
 
-Verify production has no tracked branches and preview tracks main with push deployments enabled. Check the next merged commit in the Amplify preview deployment history.
+Check the environment and commit SHA in Amplify deployment history against the branch mapping you selected.

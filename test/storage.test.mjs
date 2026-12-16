@@ -127,3 +127,31 @@ test("lock preferences stay encrypted and invalid intervals cannot replace a sav
     assert.equal(storage.getItem(), before);
   }
 });
+
+test("a pending unlock cannot restore a workspace deleted in another tab", async () => {
+  const { open, storage } = fixture();
+  const password = "test unlock in progress";
+  const key = await derive(password);
+  await open().save(library, { mode: "protected", key });
+  const pending = open().unlock(password);
+  await open().erase();
+  await assert.rejects(pending, /another tab/);
+  assert.equal(storage.getItem(), null);
+});
+
+test("a quota failure during protection removal leaves the encrypted copy usable", async () => {
+  const { open, storage } = fixture();
+  const password = "test quota during transition";
+  const key = await derive(password);
+  await open().save(library, { mode: "protected", key, jobs: true });
+  const before = storage.getItem();
+  storage.setItem = () => {
+    throw new DOMException("Full", "QuotaExceededError");
+  };
+  await assert.rejects(open().save(library, { ...plain, password }), {
+    name: "QuotaExceededError",
+  });
+  assert.equal(storage.getItem(), before);
+  const restored = await open().unlock(password);
+  assert.equal(restored.library.documents[1].posting, "private job");
+});
