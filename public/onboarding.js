@@ -1,3 +1,4 @@
+import { storageLabels } from "./privacy.js";
 import { blank, example, scores } from "./resume.js";
 import { layouts, current } from "./layouts.js";
 import { parseResume } from "./import.js";
@@ -8,6 +9,9 @@ const steps = ["Résumé/CV", "Profile", "Preferences", "Done"];
 
 export function onboarding({
   stored,
+  storageDetails,
+  chooseStorage,
+  configureAI,
   read,
   load,
   start,
@@ -221,19 +225,53 @@ export function onboarding({
     $("#setupBack").hidden = stored();
   }
 
+  const modes = {
+    session: {
+      hint: "Clear on reload or close. Best for shared computers.",
+      symbol: "eye-off",
+      id: "setupSession",
+    },
+    plain: {
+      hint: "Reopen automatically in this browser without encryption.",
+      symbol: "monitor-check",
+      id: "setupPlain",
+    },
+    protected: {
+      hint: "Encrypt your workspace with a passphrase or compatible passkey.",
+      symbol: "lock-keyhole",
+      id: "setupStorage",
+    },
+  };
+
   function preferences() {
     screen(
       2,
       "Make Folio yours",
-      "These settings are optional. You can change them in Preferences at any time.",
+      "Everything here is optional. You can change these choices in Preferences later.",
       `
-      <button class="prefRow" id="setupAI">${icon("sparkles")}AI settings <small></small>${icon("arrow-right")}</button>
-      <button class="prefRow" id="setupStorage">${icon("lock-keyhole")}Storage and privacy <small></small>${icon("arrow-right")}</button>
-      <button class="prefRow" id="setupDesign">${icon("panels-top-left")}Template and theme <small></small>${icon("arrow-right")}</button>
-      <p>Bring your own API key or connect a local model. Keys stay in memory. Choose how to save your workspace in this browser.</p>`,
+      <h2>Storage and privacy</h2>
+      <div class="setupOptions" role="group" aria-label="Storage and privacy">
+        ${Object.entries(modes)
+          .map(
+            ([mode, { hint, symbol, id }]) => `
+          <button class="prefRow" id="${id}" data-storage="${mode}" aria-haspopup="dialog">
+            ${icon(symbol)}<span><strong>${storageLabels[mode]}</strong>${mode === "protected" && !storageDetails().unavailable ? '<span class="setupBadge">Recommended</span>' : ""}<small>${hint}</small></span>
+            ${icon("check")}${icon("arrow-right")}
+          </button>`,
+          )
+          .join("")}
+      </div>
+      <p class="setupNotice" role="status"></p>
+      <h2>Workspace</h2>
+      <div class="setupOptions">
+        <button class="prefRow" id="setupAI" aria-haspopup="dialog">${icon("sparkles")}<span><strong>AI settings</strong><small></small></span>${icon("arrow-right")}</button>
+        <button class="prefRow" id="setupDesign" aria-haspopup="dialog">${icon("panels-top-left")}<span><strong>Template and theme</strong><small></small></span>${icon("arrow-right")}</button>
+      </div>`,
     );
-    $("#setupAI").onclick = () => $("#settings").click();
-    $("#setupStorage").onclick = () => $("#storage").click();
+    for (const button of setup.querySelectorAll("[data-storage]")) {
+      button.onclick = () => chooseStorage(button.dataset.storage);
+    }
+    $("#setupAI").onclick = configureAI;
     $("#setupDesign").onclick = () =>
       gallery(read(), open, updateLayout, "All stages", true);
     update();
@@ -241,21 +279,60 @@ export function onboarding({
   }
 
   function update() {
+    if (!$(".setupNotice")) return;
+    const {
+      mode,
+      method,
+      recovery,
+      jobs,
+      idleMinutes,
+      unavailable,
+      failed,
+      saving,
+    } = storageDetails();
+    const providerName = provider();
+    const protection =
+      method +
+      (recovery ? " with recovery" : "") +
+      " · " +
+      idleMinutes +
+      " min lock";
+    $(".setupNotice").textContent = failed
+      ? "Save failed. Copy your edits before leaving or locking."
+      : unavailable
+        ? "Local saving is unavailable. Your work stays in this tab."
+        : saving
+          ? "Saving your changes…"
+          : "";
     if (!$("#setupAI")) return;
-    $("#setupAI small").textContent = provider() || "Configure later";
-    $("#setupStorage small").textContent = $("#saved").textContent;
+    for (const button of setup.querySelectorAll("[data-storage]")) {
+      const choice = button.dataset.storage;
+      const selected = mode === choice;
+      button.setAttribute("aria-pressed", selected);
+      button.disabled = choice === "session" ? selected : unavailable;
+      button.querySelector("small").textContent =
+        selected && choice !== "session"
+          ? (choice === "protected" ? protection : "Unencrypted") +
+            " · " +
+            (jobs ? "Job history saved" : "Job history temporary")
+          : modes[choice].hint;
+    }
+    $("#setupAI small").textContent = providerName
+      ? providerName + " · This tab only"
+      : "Connect a local model or use your own API key.";
     $("#setupDesign small").textContent =
       current(read()).name + " · " + read().template;
   }
 
   function done() {
     const resume = read();
+    const { mode, jobs, method, recovery, idleMinutes } = storageDetails();
     const first = resume.full.trim().split(/\s/)[0];
     screen(
       3,
       first ? "You’re ready, " + first : "Your workspace is ready",
       "Your first résumé is a separate copy. You can edit your base profile in My résumés.",
-      "<dl></dl>",
+      '<dl></dl><p class="setupNotice" role="status"></p>',
     );
     for (const [label, value] of [
       ["Positions", resume.experience.length],
@@ -263,7 +340,17 @@ export function onboarding({
       ["ATS readiness", scores(resume).ats + "/100"],
       ["Template", current(resume).name + " · " + resume.template],
       ["AI", provider() || "Not connected"],
-      ["Storage", $("#saved").textContent],
+      ["Storage", storageLabels[mode]],
+      ...(mode === "protected"
+        ? [
+            [
+              "Unlock with",
+              method + (recovery ? " or recovery passphrase" : ""),
+            ],
+            ["Auto-lock", idleMinutes + " minutes"],
+          ]
+        : []),
+      ["Job history", jobs ? "Saved with résumés" : "Temporary"],
     ]) {
       const term = document.createElement("dt"),
         detail = document.createElement("dd");
@@ -271,15 +358,12 @@ export function onboarding({
       detail.textContent = value;
       $("#setup dl").append(term, detail);
     }
+    update();
     navigation(preferences, () => enter(), "Open my workspace");
   }
 
   $("#modal").addEventListener("close", update);
-  new MutationObserver(() => {
-    update();
-    if ($("#setup dd:last-child"))
-      $("#setup dd:last-child").textContent = $("#saved").textContent;
-  }).observe($("#saved"), { childList: true });
+  new MutationObserver(update).observe($("#saved"), { childList: true });
   $("#createProfile").onclick = () => {
     if (document.body.classList.contains("expanded")) $("#expand").click();
     welcome();

@@ -2,6 +2,11 @@ import { enrollDevice, supportsDevice } from "./device.js";
 import { workspaceStorage, lockIntervals, defaultInterval } from "./storage.js";
 import { derive } from "./vault.js";
 
+export const storageLabels = {
+  session: "Session only",
+  plain: "Save on this device",
+  protected: "Save and protect",
+};
 const lockSignal = "folio-lock-workspace";
 const $ = (s) => document.querySelector(s);
 const newPassword = `
@@ -104,7 +109,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
   } catch {
     $("#storage").onclick = () =>
       toast("Local storage unavailable. Changes stay in this tab.");
-    return { save() {}, stored: () => false };
+    return {
+      save() {},
+      stored: () => false,
+      storageDetails: () => ({ mode: "session", unavailable: true }),
+      chooseStorage: $("#storage").onclick,
+    };
   }
   // Broadcast only an instruction. Other tabs keep their own encryption keys.
   const channel =
@@ -276,21 +286,33 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         }
       };
   }
-  function preferences() {
+  function storageDetails() {
+    return {
+      mode: credentials ? "protected" : plain ? "plain" : "session",
+      method: credentials?.device ? "Passkey" : "Passphrase",
+      recovery: Boolean(credentials?.device?.recovery),
+      jobs,
+      idleMinutes,
+      failed,
+      saving: indicator.textContent === "Saving…",
+      unavailable: !crypto.subtle || !navigator.locks,
+    };
+  }
+  function preferences(requested) {
     const method = credentials?.device
       ? credentials.device.recovery
         ? "Passkey with recovery passphrase"
         : "Passkey without recovery"
       : "Passphrase";
-    const current = credentials ? "protected" : plain ? "plain" : "session";
+    const current = storageDetails().mode;
     panel(
-      "Storage and privacy",
+      storageLabels[requested] || "Storage and privacy",
       `
-      <p>Applies to your profile and all résumés. AI keys stay in memory.</p>
-      <fieldset class="storageModes" aria-label="Storage mode">
-        <label class="choice"><input type="radio" name="mode" id="sessionOnly" value="session"><span>Session only<small>Clear on reload or close.</small></span></label>
-        <label class="choice"><input type="radio" name="mode" id="savePlain" value="plain"><span>Save on this device<small>Reopen automatically, without encryption.</small></span></label>
-        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>Save and protect<small>${credentials ? method : "Encrypt your data"}. Lock on reload or inactivity.</small></span></label>
+      <p>${requested === "session" ? "Remove the saved copy and keep editing in this tab. Your work will disappear on reload or close." : "Applies to your profile and all résumés. AI keys stay in memory."}</p>
+      <fieldset id="storageChoices" class="storageModes" aria-label="Storage mode" ${requested ? "hidden" : ""}>
+        <label class="choice"><input type="radio" name="mode" id="sessionOnly" value="session"><span>${storageLabels.session}<small>Clear on reload or close.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="savePlain" value="plain"><span>${storageLabels.plain}<small>Reopen automatically, without encryption.</small></span></label>
+        <label class="choice"><input type="radio" name="mode" id="saveResume" value="protected"><span>${storageLabels.protected}<small>${credentials ? method : "Encrypt your data"}. Lock on reload or inactivity.</small></span></label>
       </fieldset>
       <div id="plainWarning">
         <p>Anyone using this browser profile can read your data. Avoid shared devices.</p>
@@ -357,7 +379,7 @@ export function privacy({ open, read, replace, toast, disconnect }) {
       },
     );
     const modes = $("#privacy").elements.mode;
-    modes.value = current;
+    modes.value = requested || current;
     $("#idleMinutes").value = idleMinutes;
     $("#saveJobs").checked = jobs;
     const updateProtection = bindProtection();
@@ -376,7 +398,12 @@ export function privacy({ open, read, replace, toast, disconnect }) {
         );
       updateProtection?.();
     }
-    $(".storageModes").onchange = update;
+    $("#storageChoices").onchange = update;
+    if (requested && requested !== current) {
+      for (const id of ["#lock", "#changePass", "#erase"]) {
+        if ($(id)) $(id).hidden = true;
+      }
+    }
     update();
     if (credentials) {
       $("#lock").onclick = lockAll;
@@ -486,5 +513,5 @@ export function privacy({ open, read, replace, toast, disconnect }) {
     status(store.mode() === "protected" ? "Locked" : "Unavailable");
     settings();
   } else status("Session only");
-  return { save, stored };
+  return { save, stored, storageDetails, chooseStorage: preferences };
 }

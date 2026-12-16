@@ -186,15 +186,60 @@
 #setup .scanned :is(input, textarea) {
   border-color: #dc9d3c;
 }
+#setup .setupCard h2 {
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  margin: 22px 0 10px;
+}
+.setupOptions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
 #setup .prefRow {
-  padding: 18px 8px;
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  gap: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   width: 100%;
-  justify-content: flex-start;
+  text-align: left;
   white-space: normal;
 }
-.prefRow small {
-  margin-left: auto;
+.setupBadge {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--violet);
+  font-size: 12px;
+  font-weight: 550;
+}
+#setup .prefRow strong {
+  font-weight: 600;
+}
+#setup .prefRow small {
+  display: block;
+  margin-top: 2px;
+  color: #55616f;
+}
+#setup .prefRow[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+#setup .prefRow[aria-pressed="true"]:disabled {
+  cursor: default;
+  background: white;
+}
+.prefRow[aria-pressed="true"] .setupBadge,
+.prefRow[aria-pressed="true"] .icon:last-child,
+.prefRow[aria-pressed="false"] .icon:nth-last-child(2),
+.setupNotice:empty {
+  display: none;
+}
+#setup .setupNotice {
+  color: #973a18;
+  font-size: 13px;
 }
 #setup dl {
   display: grid;
@@ -239,13 +284,13 @@
   #setup .grid {
     grid-template-columns: 1fr;
   }
-  #setup .prefRow small {
-    order: 3;
-    width: 100%;
-    text-align: left;
+  .setupBadge {
+    display: block;
+    margin-left: 0;
   }
-  .prefRow .icon:last-child {
-    margin-left: auto;
+  #setup .prefRow {
+    padding: 12px;
+    gap: 9px;
   }
   #setup button {
     white-space: normal;
