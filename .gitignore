@@ -6,3 +6,7 @@ node_modules/
 /dist/
 /public/vendor/
 __pycache__/
+.venv/
+# Local reference material, excluded from redistribution
+/DESIGN.md
+/docs/references/mit-resume-all-samples.pdf

@@ -1,15 +1,27 @@
 # Folio — AI resume builder
 
-A static, local-first app using the Ghost design guidance in DESIGN.md. Document readers are bundled as static assets. No backend is required.
+Build a résumé once, tailor a copy for each job, and export it as a PDF. Folio runs in your browser. Import, editing, ATS readiness checks and PDF export work without an account, an AI key or a backend.
+
+**[Open Folio](https://resume-builder.xyx.dev/)** · [Run locally](#run) · [Privacy](#storage-and-privacy) · [Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [License](#license)
+
+![Folio showing a sample résumé and the Job Match panel](public/assets/folio-share.png)
+
+## Try it in a minute
+
+1. Choose **Explore the demo** to try the editor with fictional data.
+2. Switch templates, edit an achievement and check the preview. Use **Export PDF** to print a copy.
+3. Choose **Create my profile** when you're ready to import your own résumé. Save a base version before tailoring it to a role.
+
+By default, reloading the page clears your session. Review [saving and protection options](#storage-and-privacy) before closing the tab. [AI features](#optional-ai) send selected content directly to the provider you configure. Review suggestions for accuracy before applying.
 
 ## Run
 
-Use Node.js 26.13.0 and pnpm 12.29.0 to match CI. Run these commands from the repository root, then open [localhost:4173](http://localhost:4173).
+Install Node.js 26.13.0, pnpm 12.29.0, Python 3 and a POSIX shell to match the development workflow. Run these commands from the repository root, then open [localhost:4173](http://localhost:4173).
 
 ```sh
 pnpm install --frozen-lockfile --no-optional
 pnpm run vendor
-python3 -m http.server 4173 --directory public
+python3 -m http.server 4173 --bind localhost --directory public
 ```
 
 Use the same host, port and browser profile when returning to a saved workspace. A different origin has its own local storage.
@@ -133,7 +145,7 @@ Open **Templates** in the editor to browse Folio and 14 layouts adapted from the
 
 Applying a template automatically shows its fields in **Edit resume**, including research, projects, publications or leadership where relevant. Unused template fields disappear when switching layouts. Use **Manage sections** to add other fields or restore a removed section. Rename any added section and enter one item per line. Use `Research assistant | 2024–2025` for a dated heading and start bullets with `- `. Blank sections are omitted. Drag the six-dot handles in **Manage sections** to change the current layout's section order. Use the same handles in **Work experience** and **Education** to move whole entries within each list, including during onboarding. Click or tap a handle to pick a position. With a keyboard, focus the handle, press Space, use the arrow keys, then press Enter. Escape cancels the move. **Use template order** resets only the section order. Switching templates keeps the content and remembers each layout’s order. Replacing the résumé through import clears added sections.
 
-The [source PDF](docs/references/mit-resume-all-samples.pdf) is reference material. The site uses HTML and CSS with A4 pagination, so page breaks and fonts can differ from the samples. Only public files ship to Amplify. CI checks for accidental PDF inclusion and tests all 42 combinations in Chrome with `python test/templates.py`.
+See the composite PDF on [MIT’s sample résumés page](https://capd.mit.edu/resources/sample-resumes/) for the original examples. The site uses HTML and CSS with A4 pagination, so page breaks and fonts can differ from the samples. Only public files ship to Amplify. CI checks for accidental PDF inclusion and tests all 42 combinations in Chrome with `python test/templates.py`.
 
 ## Job match
 
@@ -217,17 +229,18 @@ WebKit coverage alone cannot confirm Safari’s passkey behavior. Use a disposab
 3. Choose **Use recovery passphrase instead**. Check that a wrong passphrase leaves the workspace locked and the correct one restores the test résumé. Verify that AI credentials must be entered again.
 4. Delete the preview workspace and remove the test passkey from the passkey manager. Preview and production use separate origins. Never clear production data as part of this test.
 
-### Connect GitHub for preview deployments
+### Self-hosting
 
-1. In GitHub, protect `main` by requiring pull requests and the **test** status check before merging. Amplify does not wait for GitHub Actions on a push.
-2. Connect the existing Amplify app in us-east-1 to `brxyxn/ai-resume-builder`. Grant the Amplify GitHub App access only to this repository.
-3. Review the branch mappings in Amplify before changing them. The optional example below disconnects automatic production deployments and tracks `main` for preview only. Skip it if `main` should continue deploying to production.
+Run `pnpm build` in a clean checkout after installing dependencies. Publish the contents of `dist/` at the root of a dedicated HTTPS origin. Serve `.mjs` files as JavaScript. Keep the bundled licenses. Anyone who can change the scripts on that origin can access unlocked data.
 
-```sh
-aws amplifygen3 env edit --env production --git-branch "" --region us-east-1
-aws amplifygen3 env edit --env preview --git-branch main --region us-east-1
-aws amplifygen3 env get --env production --region us-east-1
-aws amplifygen3 env get --env preview --region us-east-1
-```
+For a public fork, replace the production URL in `public/index.html`, `public/robots.txt`, `public/sitemap.xml` and the package homepage. Update the social image and verify the canonical URL. A new domain starts with separate browser storage and may require new device credentials.
 
-Check the environment and commit SHA in Amplify deployment history against the branch mapping you selected.
+For Amplify, connect your own repository and select the intended production branch. Check the build settings against `amplify.jsonc`. Protect the production branch with pull requests and the **test** status check. Amplify can deploy a push before GitHub Actions finishes. Verify the deployed commit in Amplify and test imports with fictional data.
+
+## Community
+
+Read the [contribution guide](CONTRIBUTING.md) for setup, tests and a map of the code. Use [GitHub issues](https://github.com/brxyxn/ai-resume-builder/issues) for bugs and feature requests. Follow the [code of conduct](CODE_OF_CONDUCT.md) and [security reporting instructions](SECURITY.md). Keep real résumés, job histories and credentials out of public reports.
+
+## License
+
+Folio's original code and documentation are available under the [MIT License](LICENSE). You may use, change and distribute them, including commercially, with the copyright and permission notice. Fonts, icons, dependencies and reference materials have [separate terms](THIRD_PARTY_NOTICES.md).

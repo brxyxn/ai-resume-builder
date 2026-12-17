@@ -41,6 +41,9 @@ jobs:
         run: |
           pnpm build
           diff -r public dist
+          cmp LICENSE dist/vendor/folio-LICENSE.txt
+          cmp THIRD_PARTY_NOTICES.md dist/vendor/THIRD_PARTY_NOTICES.md
+          for bundle in tesseract worker; do test -s "dist/vendor/$bundle.min.js.LICENSE.txt"; done
           test -z "$(find dist -iname '*.pdf' -print -quit)"
           test -z "$(find dist \( -name '.env*' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' \) -print -quit)"
 
