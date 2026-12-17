@@ -8,7 +8,51 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.openai.com https://api.anthropic.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Folio — Resume builder</title>
+    <title>Folio | AI Resume Builder, Job Match &amp; ATS Checker</title>
+    <meta
+      name="description"
+      content="Import a PDF or DOCX, check ATS readiness, and tailor your resume to each job with optional AI feedback. Start without an account and save locally if you choose."
+    />
+    <link rel="canonical" href="https://resume-builder.xyx.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Folio" />
+    <meta property="og:url" content="https://resume-builder.xyx.dev/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      property="og:title"
+      content="Folio | AI Resume Builder, Job Match &amp; ATS Checker"
+    />
+    <meta
+      property="og:description"
+      content="Import a PDF or DOCX, check ATS readiness, and tailor your resume to each job with optional AI feedback. Start without an account and save locally if you choose."
+    />
+    <meta
+      property="og:image"
+      content="https://resume-builder.xyx.dev/assets/folio-share.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Folio resume builder showing a sample designer resume and a Job Match suggestion."
+    />
+    <meta
+      name="twitter:title"
+      content="Folio | AI Resume Builder, Job Match &amp; ATS Checker"
+    />
+    <meta
+      name="twitter:description"
+      content="Import a PDF or DOCX, check ATS readiness, and tailor your resume to each job with optional AI feedback. Start without an account and save locally if you choose."
+    />
+    <meta
+      name="twitter:image"
+      content="https://resume-builder.xyx.dev/assets/folio-share.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Folio resume builder showing a sample designer resume and a Job Match suggestion."
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
     <link rel="icon" href="assets/folio.svg" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="layouts.css" />
@@ -55,7 +99,17 @@
         <i data-i="download"></i>Export PDF
       </button>
     </header>
-    <div id="setup" role="region" aria-label="Set up Folio"></div>
+    <div id="setup" role="region" aria-label="Set up Folio">
+      <section class="setupCard">
+        <h1>Let’s build your résumé</h1>
+        <p>
+          Upload a résumé or start from scratch. Folio’s resume builder checks
+          ATS readiness and offers optional AI feedback tailored to a job
+          description.
+        </p>
+        <noscript>Enable JavaScript to use the builder.</noscript>
+      </section>
+    </div>
     <div id="demoBanner" hidden>
       <span>Sample résumé · Changes are temporary</span>
       <button id="createProfile">Create my profile →</button>

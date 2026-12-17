@@ -1,5 +1,6 @@
 """Check local onboarding, demo isolation, recommended layouts and unlock."""
 import json
+from xml.etree import ElementTree
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from shutil import which
@@ -20,8 +21,37 @@ with sync_playwright() as p:
     t = b.new_page(viewport={"width": 320, "height": 740})
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
-    t.goto(f"http://127.0.0.1:{server.server_port}")
+    origin = f"http://127.0.0.1:{server.server_port}"
+    canonical = "https://resume-builder.xyx.dev/"
+    crawler = b.new_page(java_script_enabled=False)
+    crawler.goto(origin)
+    title = crawler.title()
+    assert "AI Resume Builder" in title
+    assert crawler.get_attribute('link[rel="canonical"]', "href") == canonical
+    assert crawler.get_attribute('meta[property="og:url"]', "content") == canonical
+    assert crawler.get_attribute('meta[name="description"]', "content")
+    assert crawler.get_attribute('meta[name="twitter:card"]', "content") == "summary_large_image"
+    image = crawler.get_attribute('meta[property="og:image"]', "content")
+    assert image.startswith(canonical)
+    assert image == crawler.get_attribute('meta[name="twitter:image"]', "content")
+    assert crawler.evaluate("""async url => {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+    }""", image.replace(canonical, origin + "/")) == [1200, 630]
+    assert canonical + "sitemap.xml" in crawler.request.get(origin + "/robots.txt").text()
+    sitemap = ElementTree.fromstring(crawler.request.get(origin + "/sitemap.xml").body())
+    assert [loc.text for loc in sitemap.findall(".//{*}loc")] == [canonical]
+    intro = crawler.inner_text("#setup p")
+    assert "ATS readiness" in intro
+    crawler.close()
+
+    t.goto(origin)
+    t.wait_for_selector("#demo")
+    assert t.inner_text("#setup p") == intro
     t.click("#demo")
+    assert t.title() == title
     assert t.input_value("[data-path=full]") == "Alex Morgan"
     t.fill("[data-path=full]", "Temporary")
     t.click("#preferences")
