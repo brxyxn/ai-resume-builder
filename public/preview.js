@@ -64,10 +64,20 @@ export function drawPages(root, r, thumbnail = false) {
       page.getBoundingClientRect().bottom - (r.template === "Compact" ? 46 : 62)
     );
   }
-  function add(tag, text, side) {
+  function add(tag, text, side, boldLength = 0) {
     if (!text && !side) return;
     const node = document.createElement(tag);
-    node.textContent = text;
+    // Measure the same styled text that will be printed, even during page splits.
+    function render(length) {
+      if (!boldLength) {
+        node.textContent = text.slice(0, length);
+        return;
+      }
+      const label = document.createElement("strong");
+      label.textContent = text.slice(0, Math.min(length, boldLength));
+      node.replaceChildren(label, text.slice(boldLength, length));
+    }
+    render(text.length);
     if (side) {
       const date = document.createElement("span");
       date.textContent = side;
@@ -100,19 +110,21 @@ export function drawPages(root, r, thumbnail = false) {
         hi = text.length;
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2);
-        node.textContent = text.slice(0, mid);
+        render(mid);
         if (fits(node)) lo = mid;
         else hi = mid;
       }
       const space = text.lastIndexOf(" ", lo);
       const cut = space > lo / 2 ? space : lo;
       if (!cut) {
-        node.textContent = text;
+        render(text.length);
         return;
       }
-      node.textContent = text.slice(0, cut);
+      render(cut);
+      const rest = text.slice(cut).trimStart();
+      const offset = text.length - rest.length;
       nextPage();
-      add("p", text.slice(cut).trimStart());
+      add("p", rest, undefined, Math.max(0, boldLength - offset));
     }
   }
   if (layout.style.includes("split")) {
@@ -158,6 +170,13 @@ export function drawPages(root, r, thumbnail = false) {
       for (const x of entries) {
         add("h3", layout.page ? x.school : x.degree, x.dates);
         add("p", layout.page ? x.degree : x.school);
+      }
+    } else if (key === "skills") {
+      for (const line of value.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        const colon = line.indexOf(":");
+        const hasLabel = colon > 0 && line.slice(0, colon).trim();
+        add("p", line, undefined, hasLabel ? colon + 1 : 0);
       }
     } else if (r.sections?.[key]) {
       for (const line of value.split("\n")) {

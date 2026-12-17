@@ -26,6 +26,11 @@ with sync_playwright() as p:
     t.goto(f"http://127.0.0.1:{server.server_port}")
     load_fixture(t)
     t.fill("[data-path=full]", "Jordan Reed")
+    skills = "Programming: Python, Go\nSQL, Git\nTools: CI: CD\n<em>Cloud</em>: AWS"
+    if not t.is_visible("#skills"):
+        t.click("#section-skills summary")
+    t.fill("#skills", skills)
+    assert t.inner_text("#skills-help").startswith("Enter one category")
     t.click("#templates")
     assert t.locator(".layoutCard").count() == 15
     # A wrapped picker icon adds a second line to the career filter.
@@ -81,6 +86,14 @@ with sync_playwright() as p:
         const data = await decrypt(await derive(password,JSON.parse(raw).salt),raw);
         return data.documents[data.active].resume;
     }""", PASSPHRASE)
+    assert resume["skills"] == skills
+    t.evaluate("""async r => {
+        const {drawPages} = await import('./preview.js');
+        const card = document.createElement('div');
+        drawPages(card, r, true);
+        if (card.querySelector('em') || card.querySelector('p strong')?.textContent !== 'Programming:')
+            throw Error('Invalid skills thumbnail');
+    }""", resume)
     for width in (320,1440):
         t.set_viewport_size({"width":width,"height":900})
         if width == 320:
@@ -94,6 +107,10 @@ with sync_playwright() as p:
                     return pages.length;
                 }""",[layout,theme,resume])
                 assert count >= 2, (layout,theme)
+                assert t.locator("#pages p strong").all_text_contents() == [
+                    "Programming:", "Tools:", "<em>Cloud</em>:"
+                ]
+                assert skills in t.inner_text("#pages").replace("\n\n", "\n")
                 assert "EndMarker" in t.inner_text("#pages")
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 if width == 1440:
@@ -113,8 +130,18 @@ with sync_playwright() as p:
                     }""",base64.b64encode(pdf).decode())
                     assert len(info)==count,(layout,theme,count,len(info))
                     assert "EndMarker" in "".join(info),(layout,theme)
+                    assert "Programming:Python,Go" in "".join("".join(info).split())
                     assert all("jordan" in page.lower() for page in info),(layout,theme)
         if width == 320:
             t.click("#mobile")
+    long_line = "Programming: " + "Python, Go, " * 1000 + "Tools: Git"
+    t.evaluate("""async skills => {
+        const {blank} = await import('./resume.js');
+        const {preview} = await import('./preview.js');
+        preview({...blank(), skills});
+    }""", long_line)
+    assert t.locator("#pages article").count() > 1
+    assert t.locator("#pages p strong").all_text_contents() == ["Programming:"]
+    assert long_line.split() == " ".join(t.locator("#pages p").all_text_contents()).split()
     assert not errors, errors
     print("All 42 layout and theme combinations passed desktop, mobile and PDF checks")

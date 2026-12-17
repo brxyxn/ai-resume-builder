@@ -149,7 +149,7 @@ const groups = {
     "graduation-cap",
     { degree: "Degree", school: "School", dates: "Dates" },
   ],
-  skills: ["Skills", "shapes", { skills: "Skills, separated by commas" }],
+  skills: ["Skills", "shapes", { skills: "Skills" }],
 };
 function read(path, source = r) {
   return path.split(".").reduce((v, k) => v[k], source);
@@ -172,6 +172,7 @@ function fields(group, index, source = r) {
       const path = prefix + id;
       const value = escape(read(path, source));
       if (["description", "summary", "skills"].includes(id)) {
+        const helpId = source === r ? "skills-help" : "draft-skills-help";
         const ai =
           id === "skills" || source !== r
             ? ""
@@ -193,9 +194,15 @@ function fields(group, index, source = r) {
           (id === "skills" ? 3 : 5) +
           '" data-path="' +
           path +
-          '" placeholder="Write here…">' +
+          (id === "skills"
+            ? `" aria-describedby="${helpId}" placeholder="Programming: JavaScript, Python, Go\nFrameworks: React, Next.js\nCloud: AWS, Docker">`
+            : '" placeholder="Write here…">') +
           value +
-          '</textarea><div class="row feedback"><span data-count="' +
+          "</textarea>" +
+          (id === "skills"
+            ? `<div class="feedback" id="${helpId}">Enter one category per line. The label and its first colon will appear in bold.</div>`
+            : "") +
+          '<div class="row feedback"><span data-count="' +
           path +
           '"></span>' +
           ai +
