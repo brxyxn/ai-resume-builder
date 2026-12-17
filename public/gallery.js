@@ -1,3 +1,4 @@
+import { reorderable } from "./reorder.js";
 import {
   layouts,
   current,
@@ -243,34 +244,28 @@ export function arrange(r, open, escape, apply) {
   const layout = current(r);
   open(
     "Manage sections",
-    `<div id="arrange"><p>Move sections for this template. Empty sections stay hidden in the PDF.</p>
+    `<div id="arrange"><p>Drag a handle or select it to choose a position for this template. Empty sections stay hidden in the PDF.</p>
  <div id="sequence"></div><button id="restoreOrder">Use template order</button>
  <div class="actions"><label>Add a section<select id="extra"></select></label><button id="addExtra" class="primary">Add section</button></div></div>`,
   );
   function draw() {
     const order = orderFor(r);
     $("#sequence").innerHTML = order
-      .map((key, i) => {
-        const name = escape(heading(r, key));
-        return `<div class="row"><span class="spacer">${name}</span><button aria-label="Move ${name} up" data-move="-1" ${i ? "" : "disabled"}>↑</button><button aria-label="Move ${name} down" data-move="1" ${i < order.length - 1 ? "" : "disabled"}>↓</button></div>`;
-      })
+      .map(
+        (key) =>
+          '<div class="row"><span class="spacer">' +
+          escape(heading(r, key)) +
+          "</span></div>",
+      )
       .join("");
-    $("#sequence").onclick = (e) => {
-      const move = Number(e.target.dataset.move);
-      if (!move) return;
-      const index = [...$("#sequence").children].indexOf(e.target.parentNode);
-      const dest = index + move;
-      order.splice(dest, 0, ...order.splice(index, 1));
+    const list = $("#sequence");
+    reorderable(list, [...list.children], (from, to) => {
+      order.splice(to, 0, ...order.splice(from, 1));
       r.orders ??= {};
       r.orders[layout.id] = order;
       apply();
       draw();
-      const row = $("#sequence").children[dest];
-      (
-        row.querySelector('[data-move="' + move + '"]:enabled') ||
-        row.querySelector("button:enabled")
-      ).focus();
-    };
+    });
     const available = [...new Set([...layout.order, ...extras])].filter(
       (k) => extras.includes(k) && !order.includes(k),
     );

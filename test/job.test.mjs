@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { example, professional, scores } from "../public/resume.js";
-import { parseReview, target, outdated, progress } from "../public/job.js";
+import {
+  moveEntry,
+  parseReview,
+  target,
+  outdated,
+  progress,
+} from "../public/job.js";
 
 const data = {
   overview: "Designer",
@@ -73,4 +79,31 @@ test("only reviewed inputs affect freshness, and reviews never affect ATS or pro
   assert.deepEqual(scores(r), scores(example));
   assert.match(outdated({ ...r, skills: "Rust" }), /Résumé changed/);
   assert.match(outdated({ ...r, posting: "New posting" }), /Previous posting/);
+});
+
+test("moving entries keeps recommendation targets and identity checks", () => {
+  const r = structuredClone(example);
+  r.education.push({ degree: "MSc", school: "College" });
+  r.review = parseReview(
+    JSON.stringify({
+      ...data,
+      recommendations: [
+        ...data.recommendations,
+        { section: "experience", index: 2, text: "Describe impact" },
+        { section: "education", index: 0, text: "Add dates" },
+      ],
+    }),
+    r,
+  );
+  const [middle, last, degree] = r.review.recommendations;
+  moveEntry(r, "experience", 2, 0);
+  assert.equal(target(r, last), "experience.0.description");
+  assert.equal(target(r, middle), "experience.2.description");
+  assert.equal(target(r, degree), "education.0.degree");
+  moveEntry(r, "education", 0, 1);
+  assert.equal(target(r, degree), "education.1.degree");
+  r.experience[0].role = "Different job";
+  moveEntry(r, "experience", 0, 2);
+  assert.equal(target(r, last), undefined);
+  assert.equal(target(r, middle), "experience.1.description");
 });

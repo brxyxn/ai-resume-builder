@@ -1,3 +1,4 @@
+import { reorderable } from "./reorder.js";
 import { workspaceTour } from "./tour.js";
 import { newLibrary } from "./library.js";
 import { libraryUI } from "./library-ui.js";
@@ -15,6 +16,7 @@ import {
 } from "./layouts.js";
 import {
   jobInstruction,
+  moveEntry,
   parseReview,
   renderReview,
   recommendation,
@@ -276,6 +278,13 @@ function render(opened = ["personal", "summary"]) {
       );
     })
     .join("");
+  for (const id of ["experience", "education"]) {
+    const root = $("#section-" + id);
+    reorderable(root, [...root.querySelectorAll(".entry")], (from, to) => {
+      moveEntry(r, id, from, to);
+      updateLayout();
+    });
+  }
   $("#posting").value = r.posting;
   counts();
 }
@@ -300,9 +309,12 @@ $("#edit").oninput = (e) => {
       e.target.closest("details").querySelector("summary .spacer").textContent =
         heading(r, key);
     }
-    if (/\.(role|degree)$/.test(e.target.dataset.path))
-      e.target.closest(".entry").querySelector("b").textContent =
-        e.target.value || "Untitled";
+    if (/\.(role|degree)$/.test(e.target.dataset.path)) {
+      const entry = e.target.closest(".entry");
+      const title = e.target.value || "Untitled";
+      entry.querySelector("b").textContent = title;
+      entry.querySelector(".grip")?.setAttribute("aria-label", "Move " + title);
+    }
   }
 };
 $("#edit").onclick = (e) => {

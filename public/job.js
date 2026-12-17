@@ -96,6 +96,18 @@ export function parseReview(raw, r) {
   return result;
 }
 
+// Use the same permutation for entries and review links, even for duplicate titles.
+export function moveEntry(r, section, from, to) {
+  const entries = r[section];
+  const indices = entries.map((_, i) => i);
+  indices.splice(to, 0, ...indices.splice(from, 1));
+  for (const rec of r.review?.recommendations ?? []) {
+    if (rec.section === section && entries[rec.index])
+      rec.index = indices.indexOf(rec.index);
+  }
+  r[section] = indices.map((i) => entries[i]);
+}
+
 export function target(r, rec) {
   const { section, index } = rec;
   const entry = r[section]?.[index];
