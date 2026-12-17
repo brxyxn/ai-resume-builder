@@ -24,6 +24,9 @@ export function onboarding({
   cancel,
 }) {
   const setup = $("#setup");
+  const welcomeTitle = $("#setup h1").textContent;
+  const introduction = $("#setup p").textContent.trim();
+  setup.replaceChildren();
   const editor = $("#edit");
   const banner = $("#demoBanner");
   let source, stage, ocr, method;
@@ -70,8 +73,8 @@ export function onboarding({
     load(blank());
     screen(
       0,
-      "Let’s build your résumé",
-      "Bring your own document or start with a blank profile.",
+      welcomeTitle,
+      introduction,
       `
       <button class="drop" id="choose">
         ${icon("file-plus-2")}<strong>Drop your résumé here or <u>browse files</u></strong>

@@ -77,7 +77,6 @@ function refresh() {
   const base = library?.active === 0;
   $("#rename span").textContent = base ? "Base profile" : r.name;
   $("#baseNote").hidden = !base;
-  document.title = "Folio — Resume builder";
   $("#template").value = r.template;
   $("#layoutName").textContent = current(r).name;
   preview(r);
