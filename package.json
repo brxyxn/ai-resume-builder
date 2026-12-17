@@ -1,6 +1,13 @@
 {
   "name": "ai-resume-builder",
   "private": true,
+  "description": "Local-first résumé builder with optional AI job matching and PDF export",
+  "license": "MIT",
+  "homepage": "https://resume-builder.xyx.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brxyxn/ai-resume-builder.git"
+  },
   "scripts": {
     "vendor": "sh scripts/vendor.sh",
     "build": "sh scripts/build.sh"

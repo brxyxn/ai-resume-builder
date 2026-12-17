@@ -1,4 +1,4 @@
-// Source page numbers refer to docs/references/mit-resume-all-samples.pdf.
+// Page numbers follow the composite samples at https://capd.mit.edu/resources/sample-resumes/
 export const labels = {
   summary: "Professional summary",
   experience: "Work experience",
