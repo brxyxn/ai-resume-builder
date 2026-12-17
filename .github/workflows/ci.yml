@@ -68,3 +68,4 @@ jobs:
           python test/privacy.py
           python test/device.py
           python test/templates.py
+          python test/reorder.py

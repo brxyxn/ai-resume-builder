@@ -50,7 +50,9 @@ with sync_playwright() as p:
     t.fill('[data-path="sections.research.title"]',"Field work")
     t.fill('[data-path="sections.research.body"]',"Research assistant | 2024\n- Tested sensors")
     t.click("#sections")
-    t.click('[aria-label="Move Field work up"]')
+    t.locator('[aria-label="Move Field work"]').press("Space")
+    t.keyboard.press("ArrowUp")
+    t.keyboard.press("Enter")
     t.click("#close")
     reopen(t)
     assert t.locator("#section-publications textarea").count() == 1
