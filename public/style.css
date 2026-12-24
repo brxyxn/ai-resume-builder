@@ -65,6 +65,15 @@ button {
   border-radius: 6px;
   transition: background 0.16s;
 }
+.sourceLink {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+.sourceLink:hover,
 button:hover,
 summary:hover,
 .template:hover {
@@ -74,6 +83,7 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+.sourceLink:focus-visible,
 button:focus-visible,
 summary:focus-visible {
   outline: 2px solid #7858df;
@@ -695,7 +705,20 @@ pre {
     padding-bottom: 80px;
   }
 }
-@media (max-width: 630px) {
+@media (max-width: 850px) {
+  /* Keep workspace controls together on a second row. */
+  body:not(.settingUp) header::after {
+    content: "";
+    order: 3;
+    flex-basis: 100%;
+    margin-block: -3px;
+  }
+  #saved {
+    order: 5;
+  }
+  .sourceLink {
+    order: 7;
+  }
   header {
     height: auto;
     flex-wrap: wrap;
@@ -713,7 +736,8 @@ pre {
   }
   #rename {
     order: 4;
-    width: 100%;
+    flex: 1;
+    overflow: hidden;
     margin: 0;
     justify-content: start;
     padding: 5px;
@@ -729,6 +753,8 @@ pre {
   header .icon {
     width: 14px;
   }
+}
+@media (max-width: 630px) {
   nav {
     justify-content: space-between;
     gap: 4px;
@@ -1159,14 +1185,6 @@ dialog:has(#draft) {
 #privacy .actions {
   flex-wrap: wrap;
   margin-top: 16px;
-}
-@media (max-width: 630px) {
-  #saved {
-    order: 5;
-  }
-  #rename {
-    flex: 1 1 45%;
-  }
 }
 
 #workBar,

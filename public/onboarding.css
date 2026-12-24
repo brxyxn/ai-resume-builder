@@ -2,11 +2,16 @@
 .settingUp main,
 .settingUp #mobile,
 .settingUp #saved,
-.settingUp header > :not(.brand),
+.settingUp header > :not(.brand, .sourceLink),
 #setup [data-rewrite] {
   display: none;
 }
+.settingUp .sourceLink {
+  position: absolute;
+  right: max(12px, 2.35vw);
+}
 .settingUp header {
+  position: relative;
   height: 68px;
   justify-content: center;
 }
