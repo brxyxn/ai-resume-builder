@@ -50,7 +50,19 @@ with sync_playwright() as p:
     t.goto(origin)
     t.wait_for_selector("#demo")
     assert t.inner_text("#setup p") == intro
+    source = t.get_by_role("link", name="View source on GitHub", exact=False)
+    assert source.is_visible()
+    assert source.get_attribute("href") == "https://github.com/brxyxn/ai-resume-builder"
+    assert source.get_attribute("target") == "_blank"
+    assert "noopener" in source.get_attribute("rel").split()
+    assert source.locator("img").evaluate("img => img.naturalWidth > 0")
     t.click("#demo")
+    for width in (320, 630, 768, 1024, 320):
+        t.set_viewport_size({"width": width, "height": 740})
+        assert source.is_visible()
+        assert t.evaluate("""() => [...document.querySelectorAll('header > *')].every(
+            el => el.getBoundingClientRect().right <= innerWidth
+        )""")
     assert t.title() == title
     assert t.input_value("[data-path=full]") == "Alex Morgan"
     t.fill("[data-path=full]", "Temporary")

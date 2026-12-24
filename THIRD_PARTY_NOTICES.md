@@ -18,6 +18,7 @@ The build copies browser bundles from the packages pinned in `pnpm-lock.yaml`. P
 
 - [Inter](https://rsms.me/inter/) and [Source Serif](https://github.com/adobe-fonts/source-serif) use the SIL Open Font License 1.1. See `assets/Inter-LICENSE.txt` and `assets/Serif-LICENSE.txt`.
 - [Lucide](https://lucide.dev/) includes work from Feather. See `assets/Lucide-LICENSE.txt` for the ISC terms and credits.
+- The GitHub mark comes from [Octicons](https://github.com/primer/octicons). See `assets/Octicons-LICENSE.txt` for its MIT license.
 
 ## Design references
 
